@@ -1394,21 +1394,32 @@ async def dashboard_head():
 
 @app.get("/download-apk")
 async def download_latest_apk():
-    """Redirect visitors directly to the latest APK asset, not the GitHub releases page."""
-    api_url = "https://api.github.com/repos/boukhdidsalah14-star/Quantum-ai-platform-/releases/latest"
+    """Redirect visitors straight to the newest published Android APK asset."""
+    api_url = "https://api.github.com/repos/boukhdidsalah14-star/Quantum-ai-platform-/releases?per_page=20"
     try:
-        async with httpx.AsyncClient(timeout=12.0, follow_redirects=True) as client:
+        async with httpx.AsyncClient(timeout=15.0, follow_redirects=True) as client:
             response = await client.get(api_url, headers={"Accept": "application/vnd.github+json"})
             response.raise_for_status()
-            release = response.json()
-        apk = next((asset for asset in release.get("assets", []) if asset.get("name", "").lower().endswith(".apk") and asset.get("browser_download_url")), None)
-        if not apk:
-            raise HTTPException(status_code=404, detail="No APK has been published in the latest QUANTUM AI release yet.")
-        return RedirectResponse(apk["browser_download_url"], status_code=302)
+            releases = response.json()
+        apk_url = next(
+            (
+                asset["browser_download_url"]
+                for release in releases
+                if not release.get("draft", False)
+                for asset in release.get("assets", [])
+                if asset.get("name", "").lower().endswith(".apk")
+                and asset.get("state") == "uploaded"
+                and asset.get("browser_download_url")
+            ),
+            None,
+        )
+        if not apk_url:
+            raise HTTPException(status_code=404, detail="No published QUANTUM AI APK is available.")
+        return RedirectResponse(apk_url, status_code=302)
     except HTTPException:
         raise
     except Exception:
-        raise HTTPException(status_code=502, detail="Could not retrieve the latest QUANTUM AI APK. Please try again later.")
+        raise HTTPException(status_code=502, detail="The APK download is temporarily unavailable. Please try again.")
 
 @app.get("/download")
 async def download_landing_page():
