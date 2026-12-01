@@ -343,7 +343,7 @@ async def get_subscription(request: Request):
     return {
         **subscription_for_customer(customer["id"]),
         "price_usd": 199,
-        "duration_days": 30,
+        "duration_days": 90,
         "payment_currency": "usdttrc20",
         "payment_configured": payment_configured(),
     }
@@ -384,7 +384,7 @@ async def create_subscription_checkout(request: Request):
         "pay_currency": "usdttrc20",
         "ipn_callback_url": public_url + "/api/payments/nowpayments/ipn",
         "order_id": order_id,
-        "order_description": "QUANTUM AI 30-day subscription - $199",
+        "order_description": "QUANTUM AI 90-day subscription - $199",
         "is_fixed_rate": False,
     }
     try:
