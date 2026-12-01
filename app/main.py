@@ -1392,6 +1392,24 @@ async def dashboard_head():
 
 
 
+@app.get("/download-apk")
+async def download_latest_apk():
+    """Redirect visitors directly to the latest APK asset, not the GitHub releases page."""
+    api_url = "https://api.github.com/repos/boukhdidsalah14-star/Quantum-ai-platform-/releases/latest"
+    try:
+        async with httpx.AsyncClient(timeout=12.0, follow_redirects=True) as client:
+            response = await client.get(api_url, headers={"Accept": "application/vnd.github+json"})
+            response.raise_for_status()
+            release = response.json()
+        apk = next((asset for asset in release.get("assets", []) if asset.get("name", "").lower().endswith(".apk") and asset.get("browser_download_url")), None)
+        if not apk:
+            raise HTTPException(status_code=404, detail="No APK has been published in the latest QUANTUM AI release yet.")
+        return RedirectResponse(apk["browser_download_url"], status_code=302)
+    except HTTPException:
+        raise
+    except Exception:
+        raise HTTPException(status_code=502, detail="Could not retrieve the latest QUANTUM AI APK. Please try again later.")
+
 @app.get("/download")
 async def download_landing_page():
     return FileResponse(
