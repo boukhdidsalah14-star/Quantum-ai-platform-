@@ -14,7 +14,7 @@ from typing import Any
 from app.database import sqlite3
 from app.auth import init_auth_db
 
-SUBSCRIPTION_PRICE_USD = Decimal("30.00")
+SUBSCRIPTION_PRICE_USD = Decimal("199.00")
 SUBSCRIPTION_DAYS = 30
 UNDERPAYMENT_TOLERANCE_USDT = Decimal("0.05")
 
