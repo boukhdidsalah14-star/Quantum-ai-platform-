@@ -1391,6 +1391,14 @@ async def dashboard_head():
     return Response(status_code=200)
 
 
+
+@app.get("/download")
+async def download_landing_page():
+    return FileResponse(
+        ROOT / "static" / "download.html",
+        headers={"Cache-Control": "no-store, no-cache, must-revalidate, max-age=0", "Pragma": "no-cache"},
+    )
+
 @app.get("/")
 async def dashboard():
     return FileResponse(
