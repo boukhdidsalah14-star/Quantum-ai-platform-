@@ -38,7 +38,7 @@ def test_finished_payment_activates_once_and_extends_subscription(tmp_path, monk
     result = subscriptions.apply_finished_payment(payload)
     assert result["activated"] is True
     assert result["duplicate"] is False
-    assert result["expires_at"] > int(time.time()) + 29 * 86400
+    assert result["expires_at"] > int(time.time()) + 89 * 86400
     duplicate = subscriptions.apply_finished_payment(payload)
     assert duplicate["duplicate"] is True
 
