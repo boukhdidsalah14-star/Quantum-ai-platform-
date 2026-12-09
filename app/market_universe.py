@@ -13,16 +13,7 @@ FOREX_PAIRS = [
     {"symbol": "frxXAUUSD", "label": "XAU/USD"},
 ]
 
-BINARY_PAIRS = [
-    {"symbol": "frxEURUSD", "label": "EUR/USD"},
-    {"symbol": "frxGBPUSD", "label": "GBP/USD"},
-    {"symbol": "frxUSDJPY", "label": "USD/JPY"},
-    {"symbol": "frxAUDUSD", "label": "AUD/USD"},
-    {"symbol": "frxUSDCHF", "label": "USD/CHF"},
-    {"symbol": "frxUSDCAD", "label": "USD/CAD"},
-    {"symbol": "frxEURJPY", "label": "EUR/JPY"},
-    {"symbol": "frxGBPJPY", "label": "GBP/JPY"},
-]
+BINARY_PAIRS = list(FOREX_PAIRS)
 
 CRYPTO_ASSETS = [
     "BTCUSDT", "ETHUSDT", "BNBUSDT", "XRPUSDT", "SOLUSDT",
