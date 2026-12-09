@@ -6,9 +6,52 @@ with any broker.
 from __future__ import annotations
 
 import asyncio
+import time
 from typing import Any
 
 import httpx
+
+# Reuse completed provider responses across dashboard, assistant and signal calls.
+# A bounded stale-while-refresh cache makes repeat signal requests responsive
+# without inventing candles or altering the signal thresholds.
+_RAW_CACHE: dict[tuple[str, str, str], tuple[float, list[dict[str, Any]]]] = {}
+_RAW_LOCKS: dict[tuple[str, str, str], asyncio.Lock] = {}
+_CACHE_TTL = {"1m": 12, "5m": 25, "15m": 45, "30m": 60, "1h": 120, "1d": 300}
+
+
+def _cache_key(symbol: str, interval: str, range_: str) -> tuple[str, str, str]:
+    return symbol, interval, range_
+
+
+async def _refresh_cached(key: tuple[str, str, str]) -> list[dict[str, Any]]:
+    lock = _RAW_LOCKS.setdefault(key, asyncio.Lock())
+    async with lock:
+        cached = _RAW_CACHE.get(key)
+        ttl = _CACHE_TTL.get(key[1], 30)
+        if cached and time.monotonic() - cached[0] < ttl:
+            return cached[1]
+        fresh = await _fetch_uncached(key[0], key[1], key[2])
+        _RAW_CACHE[key] = (time.monotonic(), fresh)
+        return fresh
+
+
+async def _cached_fetch(symbol: str, interval: str, range_: str) -> list[dict[str, Any]]:
+    key = _cache_key(symbol, interval, range_)
+    cached = _RAW_CACHE.get(key)
+    ttl = _CACHE_TTL.get(interval, 30)
+    if cached:
+        age = time.monotonic() - cached[0]
+        if age < ttl:
+            return [dict(row) for row in cached[1]]
+        # If stale but still within a bounded window, serve the last real
+        # provider candles immediately and refresh in the background.
+        if age < ttl * 5:
+            lock = _RAW_LOCKS.setdefault(key, asyncio.Lock())
+            if not lock.locked():
+                asyncio.create_task(_refresh_cached(key))
+            return [dict(row) for row in cached[1]]
+    fresh = await _refresh_cached(key)
+    return [dict(row) for row in fresh]
 
 SYMBOLS = {
     "frxEURUSD": "EURUSD=X",
@@ -33,7 +76,7 @@ GRANULARITY = {60: "1m", 300: "5m", 900: "15m", 1800: "30m", 3600: "1h", 14400: 
 RANGES = {"1m": "5d", "5m": "1mo", "15m": "1mo", "30m": "1mo", "1h": "3mo", "1d": "1y"}
 
 
-async def _fetch(symbol: str, interval: str, range_: str) -> list[dict[str, Any]]:
+async def _fetch_uncached(symbol: str, interval: str, range_: str) -> list[dict[str, Any]]:
     ticker = SYMBOLS.get(symbol)
     if not ticker:
         raise ValueError("Unsupported Forex symbol")
@@ -81,7 +124,7 @@ async def get_candles(symbol: str, granularity: int = 900, count: int = 100) -> 
     if granularity not in GRANULARITY:
         raise ValueError("Unsupported Forex candle interval")
     interval = GRANULARITY[granularity]
-    candles = await _fetch(symbol, interval, RANGES[interval])
+    candles = await _cached_fetch(symbol, interval, RANGES[interval])
     if granularity == 14400:
         grouped: dict[int, list[dict[str, Any]]] = {}
         for candle in candles:
