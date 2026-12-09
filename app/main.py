@@ -342,8 +342,8 @@ async def get_subscription(request: Request):
         raise HTTPException(status_code=401, detail="Authentication required")
     return {
         **subscription_for_customer(customer["id"]),
-        "price_usd": 199,
-        "duration_days": 90,
+        "price_usd": 49,
+        "duration_days": 30,
         "payment_currency": "usdttrc20",
         "payment_configured": payment_configured(),
     }
@@ -379,12 +379,12 @@ async def create_subscription_checkout(request: Request):
     public_url = os.getenv("QUANTUM_PUBLIC_URL", "").strip().rstrip("/")
     order_id = create_subscription_order(customer["id"])
     body = {
-        "price_amount": "199.00",
+        "price_amount": "49.00",
         "price_currency": "usd",
         "pay_currency": "usdttrc20",
         "ipn_callback_url": public_url + "/api/payments/nowpayments/ipn",
         "order_id": order_id,
-        "order_description": "QUANTUM AI 90-day subscription - $199",
+        "order_description": "QUANTUM AI monthly subscription - $49",
         "is_fixed_rate": False,
     }
     try:
