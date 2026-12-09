@@ -14,8 +14,8 @@ from typing import Any
 from app.database import sqlite3
 from app.auth import init_auth_db
 
-SUBSCRIPTION_PRICE_USD = Decimal("199.00")
-SUBSCRIPTION_DAYS = 90
+SUBSCRIPTION_PRICE_USD = Decimal("49.00")
+SUBSCRIPTION_DAYS = 30
 UNDERPAYMENT_TOLERANCE_USDT = Decimal("0.05")
 
 
@@ -177,7 +177,7 @@ def verify_ipn_signature(payload: dict[str, Any], signature: str, secret: str) -
 
 
 def apply_finished_payment(payload: dict[str, Any]) -> dict[str, Any]:
-    """Idempotently activate 90 days only for a matching finished $199 USDT-TRC20 order."""
+    """Idempotently activate 30 days only for a matching finished $49 USDT-TRC20 order."""
     order_id = str(payload.get("order_id") or "")
     payment_id = str(payload.get("payment_id") or "")
     status = str(payload.get("payment_status") or "").lower()
@@ -196,7 +196,7 @@ def apply_finished_payment(payload: dict[str, Any]) -> dict[str, Any]:
         return {"accepted": True, "activated": False, "status": status or "unknown"}
 
     if currency != "usdttrc20" or price_currency != "usd" or price_amount != SUBSCRIPTION_PRICE_USD:
-        raise ValueError("Payment does not match the $199 USDT TRC20 subscription")
+        raise ValueError("Payment does not match the $49 USDT TRC20 monthly subscription")
 
     now = int(time.time())
     with _connect() as db:
