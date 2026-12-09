@@ -20,7 +20,9 @@ const binaryPairs=[
  {symbol:"frxUSDCHF",label:"USD / CHF",flag:"🇺🇸🇨🇭"},
  {symbol:"frxUSDCAD",label:"USD / CAD",flag:"🇺🇸🇨🇦"},
  {symbol:"frxEURJPY",label:"EUR / JPY",flag:"🇪🇺🇯🇵"},
- {symbol:"frxGBPJPY",label:"GBP / JPY",flag:"🇬🇧🇯🇵"}
+ {symbol:"frxGBPJPY",label:"GBP / JPY",flag:"🇬🇧🇯🇵"},
+ {symbol:"frxNZDUSD",label:"NZD / USD",flag:"🇳🇿🇺🇸"},
+ {symbol:"frxXAUUSD",label:"XAU / USD",flag:"🥇🇺🇸"}
 ];
 let selected=pairs[0], selectedBinary=binaryPairs[0], marketMap={}, chartCandles=[], member=false, signed=false, history=[], selectedMarketType="forex", selectedCryptoSymbol="BTCUSDT";
 const referralFromUrl=new URLSearchParams(window.location.search).get("ref");if(referralFromUrl&&/^[A-Z0-9]{5,32}$/i.test(referralFromUrl))sessionStorage.setItem("quantum_referral_code",referralFromUrl.toUpperCase());
@@ -33,6 +35,21 @@ document.querySelectorAll("[data-nav]").forEach(b=>b.addEventListener("click",()
 document.querySelectorAll("[data-goto]").forEach(b=>b.addEventListener("click",()=>nav(b.dataset.goto)));
 $("top-signin").addEventListener("click",()=>nav("account"));$("top-account").addEventListener("click",()=>nav("account"));
 function setSelected(p){selected=p;selectedMarketType="forex";$("home-pair").value=p.symbol;$("chart-title").textContent=p.label;if(binaryPairs.some(x=>x.symbol===p.symbol)){selectedBinary=p;$("signal-pair-title").textContent=p.label;renderPairList()}renderForexWatchlist();loadChart()}
+// Warm the server-side public candle cache in the background so the first
+// signal click usually analyzes already-fetched candles instead of waiting on Yahoo.
+let binaryCacheWarmStarted=false;
+function warmBinaryCandleCache(){
+ if(binaryCacheWarmStarted)return;
+ binaryCacheWarmStarted=true;
+ const symbols=binaryPairs.map(p=>p.symbol);
+ (async()=>{
+  for(let i=0;i<symbols.length;i+=3){
+   await Promise.all(symbols.slice(i,i+3).map(async symbol=>{
+    try{await fetch("/api/market-data/forex/candles/"+encodeURIComponent(symbol)+"?granularity=900&count=100",{cache:"no-store"});}catch(_){}
+   }));
+  }
+ })();
+}
 function renderPairList(){ $("pair-list").innerHTML=binaryPairs.map(p=>'<button class="pair-item '+(p.symbol===selectedBinary.symbol?'active':'')+'" data-pair="'+p.symbol+'"><span class="flag">'+p.flag+'</span><span><b>'+p.label+'</b><small>Binary Options · Forex</small></span><span class="pair-price">'+(marketMap[p.symbol]?.price?money(marketMap[p.symbol].price):"—")+'</span></button>').join("");document.querySelectorAll("[data-pair]").forEach(b=>b.addEventListener("click",()=>{selectedBinary=binaryPairs.find(p=>p.symbol===b.dataset.pair);setSelected(pairs.find(p=>p.symbol===b.dataset.pair));$("signal-pair-title").textContent=selectedBinary.label;renderPairList()}))}
 function renderTicker(){let items=pairs.map(p=>'<span>'+p.flag+' '+p.label+' <b>'+(marketMap[p.symbol]?.price?money(marketMap[p.symbol].price):"LIVE")+'</b></span>');items.push('<span>₿ BTC / USDT <b>PUBLIC CRYPTO DATA</b></span>');$("ticker").innerHTML=items.concat(items).join("");}
 function renderForexWatchlist(){
@@ -60,7 +77,7 @@ function renderCTraderCryptoWatchlist(markets){
   nav("automation");toast(symbol+" added to the cTrader AutoTrader symbols");
  }));
 }
-async function loadMarkets(){try{let r=await fetch("/api/market-data/forex/markets");if(!r.ok)throw Error("Forex feed unavailable");let d=await r.json();marketMap={};(d.markets||[]).forEach(m=>marketMap[m.symbol]=m);renderPairList();renderTicker();renderForexWatchlist();$("feed-label").textContent="BINARY OPTIONS · INDEPENDENT FOREX FEED";}catch(e){$("ticker").innerHTML="<span>LIVE FOREX FEED TEMPORARILY UNAVAILABLE</span>";$("feed-label").textContent="Feed unavailable";renderForexWatchlist()}}
+async function loadMarkets(){try{let r=await fetch("/api/market-data/forex/markets");if(!r.ok)throw Error("Forex feed unavailable");let d=await r.json();marketMap={};(d.markets||[]).forEach(m=>marketMap[m.symbol]=m);renderPairList();renderTicker();renderForexWatchlist();$("feed-label").textContent="BINARY OPTIONS · INDEPENDENT FOREX FEED";warmBinaryCandleCache();}catch(e){$("ticker").innerHTML="<span>LIVE FOREX FEED TEMPORARILY UNAVAILABLE</span>";$("feed-label").textContent="Feed unavailable";renderForexWatchlist()}}
 const cryptoAssets=["BTCUSDT","ETHUSDT","BNBUSDT","XRPUSDT","SOLUSDT","TRXUSDT","DOGEUSDT","ADAUSDT","BCHUSDT","LINKUSDT"];
 $("crypto-symbol").innerHTML=cryptoAssets.map(s=>'<option value="'+s+'">'+s.replace("USDT","")+' / USDT</option>').join("");
 function selectCryptoAsset(symbol,quote){
