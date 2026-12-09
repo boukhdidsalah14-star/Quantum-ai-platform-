@@ -8,10 +8,13 @@ def test_forex_universe_contains_ten_requested_markets():
     assert "frxGBPJPY" in {item["symbol"] for item in FOREX_PAIRS}
 
 
-def test_binary_universe_contains_eight_selected_pairs():
-    assert len(BINARY_PAIRS) == 8
-    assert "frxGBPJPY" in {item["symbol"] for item in BINARY_PAIRS}
-    assert "frxNZDUSD" not in {item["symbol"] for item in BINARY_PAIRS}
+def test_binary_universe_exposes_all_supported_forex_markets():
+    assert len(BINARY_PAIRS) == 10
+    symbols = {item["symbol"] for item in BINARY_PAIRS}
+    assert "frxGBPJPY" in symbols
+    assert "frxNZDUSD" in symbols
+    assert "frxXAUUSD" in symbols
+    assert symbols == {item["symbol"] for item in FOREX_PAIRS}
 
 
 def test_crypto_asset_universe_excludes_stablecoin_base_assets():
