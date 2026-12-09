@@ -1400,6 +1400,14 @@ async def download_latest_apk():
         status_code=302,
     )
 
+@app.get("/manifest.webmanifest")
+async def pwa_manifest():
+    return FileResponse(ROOT / "static" / "quantum-pwa.webmanifest", media_type="application/manifest+json", headers={"Cache-Control": "no-cache"})
+
+@app.get("/service-worker.js")
+async def pwa_service_worker():
+    return FileResponse(ROOT / "static" / "service-worker.js", media_type="application/javascript", headers={"Cache-Control": "no-cache", "Service-Worker-Allowed": "/"})
+
 @app.get("/download")
 async def download_landing_page():
     return FileResponse(
