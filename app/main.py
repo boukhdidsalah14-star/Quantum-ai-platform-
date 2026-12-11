@@ -1333,6 +1333,52 @@ async def forex_candles(symbol: str, granularity: int = Query(default=900),
         raise HTTPException(status_code=502, detail="OTCharts IQ Option candles are temporarily unavailable")
 
 
+@app.get("/api/market-data/forex/diagnostic")
+async def forex_feed_diagnostic():
+    """Safe one-shot provider diagnostic; never returns or logs the OTCharts credential."""
+    api_key = os.getenv("OTCHARTS_API_KEY", "").strip()
+    if not api_key:
+        return {"ok": False, "key_configured": False, "stage": "configuration",
+                "message": "OTCHARTS_API_KEY is missing on the service"}
+    headers = {"Authorization": f"Bearer {api_key}", "Accept": "application/json"}
+    async with httpx.AsyncClient(timeout=httpx.Timeout(12.0, connect=5.0)) as client:
+        try:
+            venues_response = await client.get("https://otcharts.com/v1/venues", headers=headers)
+            venues_status = venues_response.status_code
+            if venues_response.is_error:
+                return {"ok": False, "key_configured": True, "stage": "venues",
+                        "provider_http_status": venues_status,
+                        "message": "OTCharts rejected the key or venue-access lookup"}
+            venues = venues_response.json().get("venues", [])
+            iq_access = next((bool(v.get("open")) for v in venues if v.get("id") == "iq"), False)
+            if not iq_access:
+                return {"ok": False, "key_configured": True, "stage": "book_access",
+                        "provider_http_status": venues_status, "iq_access": False,
+                        "message": "This OTCharts key does not currently have the IQ Option book enabled"}
+            candles_response = await client.get(
+                "https://otcharts.com/v1/candles",
+                params={"venue": "iq", "symbol": "EURUSD-OTC", "tf": 60, "limit": 2},
+                headers=headers,
+            )
+            if candles_response.is_error:
+                return {"ok": False, "key_configured": True, "stage": "candles",
+                        "iq_access": True, "provider_http_status": candles_response.status_code,
+                        "message": "IQ Option book is enabled but its EURUSD-OTC candle request was refused"}
+            rows = candles_response.json().get("candles", [])
+            valid = isinstance(rows, list) and len(rows) >= 2 and all(
+                isinstance(row, dict) and all(k in row for k in ("time", "open", "high", "low", "close"))
+                for row in rows
+            )
+            return {"ok": bool(valid), "key_configured": True, "stage": "complete" if valid else "schema",
+                    "iq_access": True, "provider_http_status": candles_response.status_code,
+                    "candle_count": len(rows) if isinstance(rows, list) else 0,
+                    "message": "IQ Option candles are reachable" if valid else "Provider response did not contain valid candle rows"}
+        except (httpx.HTTPError, ValueError, TypeError):
+            logger.exception("OTCharts safe diagnostic failed")
+            return {"ok": False, "key_configured": True, "stage": "network_or_json",
+                    "message": "OTCharts diagnostic request failed; check Render logs for sanitized exception"}
+
+
 @app.get("/api/signals/forex/{symbol}")
 async def forex_signal(symbol: str, request: Request, timeframe: str = Query(default="15m")):
     customer = require_paid_customer(request)
