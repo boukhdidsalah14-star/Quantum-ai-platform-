@@ -13,7 +13,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from app.crypto_market_data import ALLOWED_SYMBOLS, get_candles, get_market_overview
 from app.market_universe import FOREX_PAIRS, BINARY_PAIRS, CRYPTO_ASSETS
-from app.forex_market_data import get_candles as get_forex_candles, completed_candles as get_completed_forex_candles, get_market_overview as get_forex_market_overview
+from app.forex_market_data import get_candles as get_forex_candles, completed_candles as get_completed_forex_candles, get_market_overview as get_forex_market_overview, warm_default_signal_cache
 from app.ctrader_oauth import (init_db as init_ctrader_oauth_db, configured as ctrader_oauth_configured, create_authorization as create_ctrader_authorization, complete_authorization as complete_ctrader_authorization, status as ctrader_authorization_status, delete_authorization as delete_ctrader_authorization, CTraderOAuthError)
 from app.ctrader_risk import (init_db as init_ctrader_risk_db, update_settings as update_ctrader_risk_settings, set_emergency_stop as set_ctrader_emergency_stop, get_status as get_ctrader_risk_status, CTraderRiskBlocked)
 from app.ctrader_permissions import (init_db as init_ctrader_permissions_db, get_permission as get_ctrader_permission, set_demo_permission as set_ctrader_demo_permission, set_live_permission as set_ctrader_live_permission, revoke_all_permissions as revoke_ctrader_permissions, CTraderPermissionError)
@@ -246,9 +246,17 @@ async def lifespan(app: FastAPI):
             bot = None
     else:
         logger.info("Telegram bot is not configured; dashboard will run without it")
+    # Warm common 15-minute candles off the request path so first signals
+    # can usually use cached market data instead of waiting on Yahoo.
+    forex_warm_task = asyncio.create_task(warm_default_signal_cache())
     try:
         yield
     finally:
+        forex_warm_task.cancel()
+        try:
+            await forex_warm_task
+        except asyncio.CancelledError:
+            pass
         if ctrader_auto_task is not None:
             ctrader_auto_task.cancel()
             try:
