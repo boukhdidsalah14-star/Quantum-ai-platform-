@@ -13,7 +13,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from app.crypto_market_data import ALLOWED_SYMBOLS, get_candles, get_market_overview
 from app.market_universe import FOREX_PAIRS, BINARY_PAIRS, CRYPTO_ASSETS
-from app.forex_market_data import get_candles as get_forex_candles, completed_candles as get_completed_forex_candles, get_market_overview as get_forex_market_overview, warm_default_signal_cache
+from app.otcharts_market_data import get_candles as get_forex_candles, completed_candles as get_completed_forex_candles, get_market_overview as get_forex_market_overview, configured as otcharts_configured
 from app.ctrader_oauth import (init_db as init_ctrader_oauth_db, configured as ctrader_oauth_configured, create_authorization as create_ctrader_authorization, complete_authorization as complete_ctrader_authorization, status as ctrader_authorization_status, delete_authorization as delete_ctrader_authorization, CTraderOAuthError)
 from app.ctrader_risk import (init_db as init_ctrader_risk_db, update_settings as update_ctrader_risk_settings, set_emergency_stop as set_ctrader_emergency_stop, get_status as get_ctrader_risk_status, CTraderRiskBlocked)
 from app.ctrader_permissions import (init_db as init_ctrader_permissions_db, get_permission as get_ctrader_permission, set_demo_permission as set_ctrader_demo_permission, set_live_permission as set_ctrader_live_permission, revoke_all_permissions as revoke_ctrader_permissions, CTraderPermissionError)
@@ -1359,7 +1359,7 @@ async def forex_signal(symbol: str, request: Request, timeframe: str = Query(def
         if customer:
             result["history_id"] = record_signal(customer["id"], "forex", symbol, timeframe,
                 result["direction"], result.get("signal_strength", "low"), result.get("score", 0),
-                result.get("last_close"), result.get("source", "Yahoo Finance"))
+                result.get("last_close"), result.get("source", "OTCharts IQ Option"))
         return result
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
