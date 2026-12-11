@@ -45,7 +45,9 @@ async def _cached_fetch(symbol: str, interval: str, range_: str) -> list[dict[st
             return [dict(row) for row in cached[1]]
         # If stale but still within a bounded window, serve the last real
         # provider candles immediately and refresh in the background.
-        if age < ttl * 5:
+        # Serve a bounded real cached snapshot while refreshing in background,
+        # rather than blocking every signal request on provider latency.
+        if age < min(max(ttl * 20, ttl * 5), 600):
             lock = _RAW_LOCKS.setdefault(key, asyncio.Lock())
             if not lock.locked():
                 asyncio.create_task(_refresh_cached(key))
@@ -139,6 +141,20 @@ async def get_candles(symbol: str, granularity: int = 900, count: int = 100) -> 
             "volume": sum(row["volume"] for row in rows),
         } for bucket, rows in sorted(grouped.items())]
     return candles[-max(20, min(int(count), 200)):]
+
+
+async def warm_default_signal_cache() -> None:
+    """Best-effort warmup for the app's default 15-minute signal timeframe."""
+    semaphore = asyncio.Semaphore(4)
+
+    async def warm(symbol: str) -> None:
+        async with semaphore:
+            try:
+                await get_candles(symbol, 900, 100)
+            except (ValueError, httpx.HTTPError):
+                pass
+
+    await asyncio.gather(*(warm(symbol) for symbol in SYMBOLS))
 
 
 async def get_market_overview() -> list[dict[str, Any]]:
