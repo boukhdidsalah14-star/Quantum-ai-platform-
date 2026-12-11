@@ -246,17 +246,10 @@ async def lifespan(app: FastAPI):
             bot = None
     else:
         logger.info("Telegram bot is not configured; dashboard will run without it")
-    # Warm common 15-minute candles off the request path so first signals
-    # can usually use cached market data instead of waiting on Yahoo.
-    forex_warm_task = asyncio.create_task(warm_default_signal_cache())
+    logger.info("OTCHARTS_IQ_FEED_CONFIGURED=%s", otcharts_configured())
     try:
         yield
     finally:
-        forex_warm_task.cancel()
-        try:
-            await forex_warm_task
-        except asyncio.CancelledError:
-            pass
         if ctrader_auto_task is not None:
             ctrader_auto_task.cancel()
             try:
@@ -1354,7 +1347,7 @@ async def forex_signal(symbol: str, request: Request, timeframe: str = Query(def
         candles = get_completed_forex_candles(raw_candles)
         result = analyze_candles(candles, timeframe)
         result.update({"symbol": symbol, "category": "forex", "market_type": "forex",
-                       "source": "Yahoo Finance public market candles",
+                       "source": "OTCharts IQ Option read-only candles",
                        "execution_enabled": False})
         if customer:
             result["history_id"] = record_signal(customer["id"], "forex", symbol, timeframe,
