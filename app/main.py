@@ -1316,7 +1316,7 @@ async def forex_markets():
         return {"source": "Yahoo Finance public Forex data", "category": "forex",
                 "account_connected": False, "execution_enabled": False, "markets": markets}
     except (ValueError, httpx.HTTPError):
-        raise HTTPException(status_code=502, detail="Public Forex market data is temporarily unavailable")
+        raise HTTPException(status_code=502, detail="OTCharts IQ Option market data is temporarily unavailable")
 
 
 @app.get("/api/market-data/forex/candles/{symbol}")
@@ -1330,7 +1330,7 @@ async def forex_candles(symbol: str, granularity: int = Query(default=900),
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
     except httpx.HTTPError:
-        raise HTTPException(status_code=502, detail="Public Forex candles are temporarily unavailable")
+        raise HTTPException(status_code=502, detail="OTCharts IQ Option candles are temporarily unavailable")
 
 
 @app.get("/api/signals/forex/{symbol}")
