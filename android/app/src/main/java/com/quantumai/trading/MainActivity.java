@@ -4,6 +4,8 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.os.Bundle;
 import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
 import android.webkit.CookieManager;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
@@ -24,6 +26,13 @@ public class MainActivity extends Activity {
     private WebView webView;
     private boolean askedOverlay = false;
     private boolean serviceStartRequested = false;
+    private final Handler cookieHandler = new Handler(Looper.getMainLooper());
+    private final Runnable cookieSync = new Runnable() {
+        @Override public void run() {
+            syncAssistantSession();
+            if (!isFinishing()) cookieHandler.postDelayed(this, 2500);
+        }
+    };
 
     @Override protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -61,10 +70,9 @@ public class MainActivity extends Activity {
 
     @Override protected void onResume() {
         super.onResume();
-        if (Build.VERSION.SDK_INT >= 23 && Settings.canDrawOverlays(this)
-                 ) {
-            startFloatingAssistant();
-        }
+        cookieHandler.removeCallbacks(cookieSync);
+        cookieHandler.post(cookieSync);
+        if (Build.VERSION.SDK_INT >= 23 && Settings.canDrawOverlays(this)) startFloatingAssistant();
         if (!askedOverlay && Build.VERSION.SDK_INT >= 23 && !Settings.canDrawOverlays(this)) {
             askedOverlay = true;
             new AlertDialog.Builder(this)
@@ -75,36 +83,37 @@ public class MainActivity extends Activity {
                             Uri.parse("package:" + getPackageName()));
                     startActivityForResult(intent, OVERLAY_PERMISSION_REQUEST);
                 })
-                .setNegativeButton("NOT NOW", (dialog, which) -> {})
-                .show();
+                .setNegativeButton("NOT NOW", (dialog, which) -> {}).show();
         }
+    }
+
+    private void syncAssistantSession() {
+        String cookie = CookieManager.getInstance().getCookie(HOME);
+        Intent service = new Intent(this, FloatingAssistantService.class);
+        if (cookie != null) service.putExtra("quantum_session_cookie", cookie);
+        try {
+            if (Build.VERSION.SDK_INT >= 26) startForegroundService(service); else startService(service);
+        } catch (Exception ignored) {}
+    }
+
+    @Override protected void onPause() {
+        cookieHandler.removeCallbacks(cookieSync);
+        super.onPause();
     }
 
     @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
         if (requestCode == OVERLAY_PERMISSION_REQUEST) {
-            if (Build.VERSION.SDK_INT < 23 || Settings.canDrawOverlays(this)) {
-                startFloatingAssistant();
-            } else {
-                Toast.makeText(this, "Overlay permission was not granted. QUANTUM AI still works normally.", Toast.LENGTH_LONG).show();
-            }
+            if (Build.VERSION.SDK_INT < 23 || Settings.canDrawOverlays(this)) startFloatingAssistant();
+            else Toast.makeText(this, "Overlay permission was not granted. QUANTUM AI still works normally.", Toast.LENGTH_LONG).show();
         }
     }
 
     private void startFloatingAssistant() {
         if (Build.VERSION.SDK_INT >= 23 && !Settings.canDrawOverlays(this)) return;
-        
-        Intent service = new Intent(this, FloatingAssistantService.class);
-        try {
-            if (Build.VERSION.SDK_INT >= 26) startForegroundService(service); else startService(service);
-            serviceStartRequested = true;
-            getSharedPreferences("quantum_assistant", MODE_PRIVATE).edit().putBoolean("enabled", true).apply();
-            Toast.makeText(this, "Floating assistant enabled. Open IQ Option or Chrome and tap the QUANTUM circle.", Toast.LENGTH_LONG).show();
-        } catch (Exception e) {
-            serviceStartRequested = false;
-            getSharedPreferences("quantum_assistant", MODE_PRIVATE).edit().putBoolean("enabled", false).apply();
-            Toast.makeText(this, "Could not start the floating assistant. Check Android overlay and notification permissions, then try again.", Toast.LENGTH_LONG).show();
-        }
+        syncAssistantSession();
+        serviceStartRequested = true;
+        getSharedPreferences("quantum_assistant", MODE_PRIVATE).edit().putBoolean("enabled", true).apply();
     }
 
     @Override protected void onSaveInstanceState(Bundle outState) {
@@ -118,6 +127,7 @@ public class MainActivity extends Activity {
     }
 
     @Override protected void onDestroy() {
+        cookieHandler.removeCallbacks(cookieSync);
         if (webView != null) { webView.destroy(); webView = null; }
         super.onDestroy();
     }
