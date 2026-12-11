@@ -37,7 +37,8 @@ public class FloatingAssistantService extends Service {
     private String lastDirection = "WAIT";
     private Runnable timer;
     private int bubbleColor = Color.rgb(20,112,170);
-    private boolean destroyed = false;\n    private volatile String sessionCookie = "";
+    private boolean destroyed = false;
+    private volatile String sessionCookie = "";
 
     @Override public void onCreate() {
         super.onCreate();
