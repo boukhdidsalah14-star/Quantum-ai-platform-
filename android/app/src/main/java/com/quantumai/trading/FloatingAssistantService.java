@@ -237,12 +237,22 @@ public class FloatingAssistantService extends Service {
             handler.post(()->{
                 if(signalButton!=null)signalButton.setEnabled(true);
                 lastDirection=finalDirection;
-                resultText.setText(finalDirection.equals("WAIT") ? "WAIT" : pairs[selected]+" · "+finalDirection+"\n"+minutes+" min");
-                bubbleColor=Color.rgb(20,112,170);
-                bubbleIcon.setBackground(round(bubbleColor,dp(30)));
+                // Show the full server response (including auth/data errors) instead of
+                // collapsing every non-signal response into the misleading WAIT label.
+                resultText.setText(finalMessage);
+                if(finalDirection.equals("CALL")) {
+                    bubbleColor=Color.rgb(15,165,90);
+                    bubbleIcon.setBackground(round(bubbleColor,dp(30)));
+                } else if(finalDirection.equals("PUT")) {
+                    bubbleColor=Color.rgb(205,45,55);
+                    bubbleIcon.setBackground(round(bubbleColor,dp(30)));
+                } else {
+                    bubbleColor=Color.rgb(20,112,170);
+                    bubbleIcon.setBackground(round(bubbleColor,dp(30)));
+                }
                 expiryAt=finalExpiry;
                 if(expiryAt>0)startCountdown();
-                else countdownText.setText("No active expiry. Wait for a CALL or PUT signal.");
+                else countdownText.setText("No active signal timer.");
             });
         });
     }
