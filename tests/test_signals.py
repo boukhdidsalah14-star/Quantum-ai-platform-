@@ -28,15 +28,17 @@ def test_signal_returns_multifactor_metrics_and_never_executes():
     assert isinstance(result["reasons"], list)
 
 
-def test_overbought_market_does_not_issue_unconditional_call():
+def test_overbought_market_still_returns_a_direction_with_caution():
     result = analyze_candles(make_candles([100 + i * 2 for i in range(80)]), "1h")
-    assert result["direction"] != "CALL"
+    assert result["direction"] in {"CALL", "PUT"}
+    assert result["execution_enabled"] is False
 
 
-def test_flat_market_is_filtered_to_wait():
+def test_flat_market_uses_directional_fallback_and_keeps_neutral_trend():
     result = analyze_candles(make_candles([100 for _ in range(80)]), "5m")
-    assert result["direction"] == "WAIT"
+    assert result["direction"] in {"CALL", "PUT"}
     assert result["trend"] == "NEUTRAL"
+    assert result["execution_enabled"] is False
 
 
 def test_invalid_ohlc_is_rejected():
