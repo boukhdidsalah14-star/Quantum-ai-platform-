@@ -28,6 +28,13 @@ def test_signal_returns_multifactor_metrics_and_never_executes():
     assert isinstance(result["reasons"], list)
 
 
+def test_bearish_market_generates_put_not_call():
+    values = [180 - i * 0.35 - (0.04 if i % 2 else 0.0) for i in range(80)]
+    result = analyze_candles(make_candles(values), "15m")
+    assert result["direction"] == "PUT"
+    assert result["execution_enabled"] is False
+
+
 def test_overbought_market_still_returns_a_direction_with_caution():
     result = analyze_candles(make_candles([100 + i * 2 for i in range(80)]), "1h")
     assert result["direction"] in {"CALL", "PUT"}
