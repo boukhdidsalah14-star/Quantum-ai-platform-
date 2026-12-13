@@ -166,22 +166,35 @@ def analyze_candles(candles: list[dict[str, Any]], timeframe: str) -> dict[str, 
         baseline = mean(row["volume"] for row in normalized[-21:-1])
         volume_ratio = round(last["volume"] / baseline, 3) if baseline > 0 else None
         if volume_ratio is not None and volume_ratio < 0.5:
-            score = 0
-            reasons.append("Current volume is weak versus its 20-candle average")
+            reasons.append("Volume is light; directional confidence is reduced")
 
     if adx < 16:
-        score = 0
-        reasons.append("ADX indicates a weak or ranging trend; directional entries are filtered")
-
+        reasons.append("ADX shows a ranging market; treat this directional suggestion as speculative")
     if rsi >= 72 and score > 0:
-        score = 0
+        reasons.append("RSI is elevated; confidence is reduced")
     if rsi <= 28 and score < 0:
-        score = 0
+        reasons.append("RSI is depressed; confidence is reduced")
 
-    direction = "CALL" if score >= 4 else "PUT" if score <= -4 else "WAIT"
-    strength = "high" if abs(score) >= 5 and adx >= 25 else "moderate" if abs(score) == 4 else "low"
-    if direction == "WAIT":
-        strength = "low"
+    # Binary-options UI expects a directional suggestion after successful analysis.
+    # Preserve weak/neutral fallback rather than returning WAIT.
+    if score >= 2:
+        direction = "CALL"
+    elif score <= -2:
+        direction = "PUT"
+    elif score > 0:
+        direction = "CALL"
+        reasons.append("Low-conviction fallback: indicators are mixed")
+    elif score < 0:
+        direction = "PUT"
+        reasons.append("Low-conviction fallback: indicators are mixed")
+    elif fast != slow:
+        direction = "CALL" if fast > slow else "PUT"
+        reasons.append("Low-conviction fallback based on EMA alignment")
+    else:
+        direction = "CALL" if last["close"] >= last["open"] else "PUT"
+        reasons.append("Low-conviction fallback based on latest candle direction")
+
+    strength = "high" if abs(score) >= 5 and adx >= 25 else "moderate" if abs(score) >= 2 else "low"
 
     close = closes[-1]
     return {
