@@ -187,12 +187,28 @@ def analyze_candles(candles: list[dict[str, Any]], timeframe: str) -> dict[str, 
     elif score < 0:
         direction = "PUT"
         reasons.append("Low-conviction fallback: indicators are mixed")
-    elif fast != slow:
-        direction = "CALL" if fast > slow else "PUT"
-        reasons.append("Low-conviction fallback based on EMA alignment")
-    else:
-        direction = "CALL" if last["close"] >= last["open"] else "PUT"
-        reasons.append("Low-conviction fallback based on latest candle direction")
+    elif score == 0:
+        bullish_votes = sum((
+            fast > slow,
+            macd > macd_signal,
+            last["close"] > last["open"],
+            last["close"] > previous["close"],
+        ))
+        bearish_votes = sum((
+            fast < slow,
+            macd < macd_signal,
+            last["close"] < last["open"],
+            last["close"] < previous["close"],
+        ))
+        if bullish_votes > bearish_votes:
+            direction = "CALL"
+            reasons.append("Neutral-score fallback: bullish evidence outvotes bearish evidence")
+        elif bearish_votes > bullish_votes:
+            direction = "PUT"
+            reasons.append("Neutral-score fallback: bearish evidence outvotes bullish evidence")
+        else:
+            direction = "CALL" if last["close"] >= last["open"] else "PUT"
+            reasons.append("Neutral-score fallback: latest candle breaks the directional tie")
 
     strength = "high" if abs(score) >= 5 and adx >= 25 else "moderate" if abs(score) >= 2 else "low"
 
