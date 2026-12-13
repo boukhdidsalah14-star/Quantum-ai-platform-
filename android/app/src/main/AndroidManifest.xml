@@ -8,7 +8,7 @@
         android:allowBackup="false"
         android:usesCleartextTraffic="false"
         android:label="QUANTUM AI"
-        android:icon="@drawable/ic_launcher"
+        android:icon="@drawable/qai_assistant_logo"
         android:theme="@style/AppTheme">
         <activity
             android:name=".MainActivity"
