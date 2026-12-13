@@ -50,6 +50,10 @@ public class FloatingAssistantService extends Service {
 
     @Override public int onStartCommand(Intent intent, int flags, int startId) {
         if (intent != null && ACTION_STOP.equals(intent.getAction())) { getSharedPreferences("quantum_assistant", MODE_PRIVATE).edit().putBoolean("enabled", false).apply(); stopSelf(); return START_NOT_STICKY; }
+        if (intent != null) {
+            String refreshedCookie = intent.getStringExtra("quantum_session_cookie");
+            if (refreshedCookie != null && !refreshedCookie.trim().isEmpty()) sessionCookie = refreshedCookie;
+        }
         return START_STICKY;
     }
 
@@ -184,6 +188,11 @@ public class FloatingAssistantService extends Service {
                 connection.setRequestMethod("GET");
                 connection.setConnectTimeout(12000);
                 connection.setReadTimeout(12000);
+                // Forward the authenticated WebView session supplied by MainActivity.
+                // The premium signal endpoint requires this cookie; without it the overlay silently displays WAIT.
+                if (sessionCookie != null && !sessionCookie.trim().isEmpty()) {
+                    connection.setRequestProperty("Cookie", sessionCookie);
+                }
                 int status=connection.getResponseCode();
                 java.io.InputStream stream=status>=200&&status<300?connection.getInputStream():connection.getErrorStream();
                 String body;
