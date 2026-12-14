@@ -279,15 +279,19 @@ def test_independent_forex_candles_endpoint(monkeypatch):
 
 def test_independent_forex_signal_endpoint_is_indicator_only(monkeypatch):
     async def fake_candles(symbol, granularity, count):
+        assert (symbol, granularity, count) == ("frxEURUSD", 900, 100)
         return [{"open": 1.1, "high": 1.2, "low": 1.0, "close": 1.15}] * 60
-    monkeypatch.setattr(main, "get_forex_candles", fake_candles)
+    monkeypatch.setattr(main, "get_iq_candles", fake_candles)
+    monkeypatch.setattr(main, "get_completed_iq_candles", lambda rows: rows)
+    monkeypatch.setattr(main, "otcharts_configured", lambda: True)
     monkeypatch.setattr(main, "require_paid_customer", lambda request: {"id": "paid-customer"})
     monkeypatch.setattr(main, "record_signal", lambda *args: "test-signal-id")
     response = client.get("/api/signals/forex/frxEURUSD?timeframe=15m")
     assert response.status_code == 200
     body = response.json()
     assert body["symbol"] == "frxEURUSD"
-    assert body["market_type"] == "forex"
+    assert body["market_type"] == "binary_options"
+    assert body["source"] == "OTCharts IQ Option venue candles"
     assert body["execution_enabled"] is False
     assert body["direction"] in {"CALL", "PUT", "WAIT"}
 
