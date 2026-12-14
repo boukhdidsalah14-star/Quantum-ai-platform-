@@ -14,6 +14,7 @@ from pydantic import BaseModel, Field
 from app.crypto_market_data import ALLOWED_SYMBOLS, get_candles, get_market_overview
 from app.market_universe import FOREX_PAIRS, BINARY_PAIRS, CRYPTO_ASSETS
 from app.forex_market_data import get_candles as get_forex_candles, completed_candles as get_completed_forex_candles, get_market_overview as get_forex_market_overview
+from app.otcharts_market_data import get_candles as get_iq_candles, completed_candles as get_completed_iq_candles
 from app.otcharts_market_data import configured as otcharts_configured
 from app.ctrader_oauth import (init_db as init_ctrader_oauth_db, configured as ctrader_oauth_configured, create_authorization as create_ctrader_authorization, complete_authorization as complete_ctrader_authorization, status as ctrader_authorization_status, delete_authorization as delete_ctrader_authorization, CTraderOAuthError)
 from app.ctrader_risk import (init_db as init_ctrader_risk_db, update_settings as update_ctrader_risk_settings, set_emergency_stop as set_ctrader_emergency_stop, get_status as get_ctrader_risk_status, CTraderRiskBlocked)
@@ -1389,23 +1390,26 @@ async def forex_signal(symbol: str, request: Request, timeframe: str = Query(def
         raise HTTPException(status_code=400, detail="Unsupported signal timeframe")
     if symbol not in {item["symbol"] for item in BINARY_PAIRS}:
         raise HTTPException(status_code=400, detail="Unsupported binary-options signal market")
+    # IQ Option binary signals must be calculated from the IQ venue's own feed.
+    # Never silently substitute Yahoo spot-FX candles: OTC pricing can diverge.
+    if not otcharts_configured():
+        raise HTTPException(status_code=503, detail="IQ Option candle feed is not configured. No signal generated; Yahoo spot candles are not used for IQ Option.")
     try:
-        raw_candles = await get_forex_candles(symbol, intervals[timeframe], 100)
-        candles = get_completed_forex_candles(raw_candles)
+        raw_candles = await get_iq_candles(symbol, intervals[timeframe], 100)
+        candles = get_completed_iq_candles(raw_candles)
         result = analyze_candles(candles, timeframe)
-        result.update({"symbol": symbol, "category": "forex", "market_type": "forex",
-                       "source": "Yahoo Finance public Forex candles",
+        result.update({"symbol": symbol, "category": "forex", "market_type": "binary_options",
+                       "source": "OTCharts IQ Option venue candles",
                        "execution_enabled": False})
         if customer:
             result["history_id"] = record_signal(customer["id"], "forex", symbol, timeframe,
                 result["direction"], result.get("signal_strength", "low"), result.get("score", 0),
-                result.get("last_close"), result.get("source", "OTCharts IQ Option"))
+                result.get("last_close"), result["source"])
         return result
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
     except httpx.HTTPError:
-        raise HTTPException(status_code=502, detail="Yahoo Finance Forex data is temporarily unavailable; no signal was generated")
-
+        raise HTTPException(status_code=502, detail="IQ Option candle feed is temporarily unavailable; no signal was generated")
 
 @app.get("/api/signals/history")
 async def customer_signal_history(request: Request, limit: int = Query(default=50, ge=1, le=100)):
