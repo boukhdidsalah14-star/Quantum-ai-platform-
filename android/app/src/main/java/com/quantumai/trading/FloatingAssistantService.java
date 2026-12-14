@@ -267,16 +267,20 @@ public class FloatingAssistantService extends Service {
         }};handler.post(timer);
     }
 
+    private Runnable outcomeRestore;
     private void setOutcome(String outcome,int color){
         if(expiryAt==0){countdownText.setText("Generate a signal first.");return;}
         if(System.currentTimeMillis()<expiryAt){countdownText.setText("Wait until the selected expiry before recording the result.");return;}
-        // WIN and LOSS update the floating bubble; DRAW deliberately preserves
-        // the previous bubble appearance. The assistant remains visible afterward.
-        if(outcome.equals("DRAW")) {
-            // Keep existing bubbleColor/background unchanged.
-        } else {
-            bubbleColor=color;
+        // WIN/LOSS are a three-second visual flash only; restore the prior signal
+        // appearance afterward. DRAW leaves the bubble untouched.
+        if(outcomeRestore!=null) handler.removeCallbacks(outcomeRestore);
+        if(!outcome.equals("DRAW")) {
             bubbleIcon.setBackground(round(color,dp(30)));
+            outcomeRestore=()->{
+                if(bubbleIcon!=null) bubbleIcon.setBackground(round(bubbleColor,dp(30)));
+                outcomeRestore=null;
+            };
+            handler.postDelayed(outcomeRestore,3000);
         }
         resultText.setText(outcome);
         countdownText.setText("Result saved");
