@@ -267,23 +267,30 @@ public class FloatingAssistantService extends Service {
         }};handler.post(timer);
     }
 
+    private android.graphics.drawable.GradientDrawable outcomeRing(int color){
+        android.graphics.drawable.GradientDrawable ring=new android.graphics.drawable.GradientDrawable();
+        ring.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+        ring.setColor(Color.TRANSPARENT);
+        ring.setStroke(dp(4),color);
+        return ring;
+    }
+
     private Runnable outcomeRestore;
     private void setOutcome(String outcome,int color){
         if(expiryAt==0){countdownText.setText("Generate a signal first.");return;}
-        if(System.currentTimeMillis()<expiryAt){countdownText.setText("Wait until the selected expiry before recording the result.");return;}
-        // WIN/LOSS are a three-second visual flash only; restore the prior signal
-        // appearance afterward. DRAW leaves the bubble untouched.
+        // Only a user-recorded WIN/LOSS changes the external assistant. If no
+        // trade was entered, leave the QAI logo/circle exactly as it was.
         if(outcomeRestore!=null) handler.removeCallbacks(outcomeRestore);
         if(!outcome.equals("DRAW")) {
-            bubbleIcon.setBackground(round(color,dp(30)));
+            bubbleIcon.setForeground(outcomeRing(color));
             outcomeRestore=()->{
-                if(bubbleIcon!=null) bubbleIcon.setBackground(round(bubbleColor,dp(30)));
+                if(bubbleIcon!=null) bubbleIcon.setForeground(outcomeRing(Color.argb(170,110,205,255)));
                 outcomeRestore=null;
             };
             handler.postDelayed(outcomeRestore,3000);
         }
         resultText.setText(outcome);
-        countdownText.setText("Result saved");
+        countdownText.setText("Result recorded");
         expiryAt=0;if(timer!=null)handler.removeCallbacks(timer);
     }
 
