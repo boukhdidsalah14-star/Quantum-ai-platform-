@@ -14,7 +14,7 @@ from pydantic import BaseModel, Field
 from app.crypto_market_data import ALLOWED_SYMBOLS, get_candles, get_market_overview
 from app.market_universe import FOREX_PAIRS, BINARY_PAIRS, CRYPTO_ASSETS
 from app.forex_market_data import get_candles as get_forex_candles, completed_candles as get_completed_forex_candles, get_market_overview as get_forex_market_overview
-from app.otcharts_market_data import get_candles as get_iq_candles, completed_candles as get_completed_iq_candles
+from app.otcharts_market_data import get_candles as get_pocket_candles, completed_candles as get_completed_pocket_candles
 from app.otcharts_market_data import configured as otcharts_configured
 from app.ctrader_oauth import (init_db as init_ctrader_oauth_db, configured as ctrader_oauth_configured, create_authorization as create_ctrader_authorization, complete_authorization as complete_ctrader_authorization, status as ctrader_authorization_status, delete_authorization as delete_ctrader_authorization, CTraderOAuthError)
 from app.ctrader_risk import (init_db as init_ctrader_risk_db, update_settings as update_ctrader_risk_settings, set_emergency_stop as set_ctrader_emergency_stop, get_status as get_ctrader_risk_status, CTraderRiskBlocked)
@@ -248,7 +248,7 @@ async def lifespan(app: FastAPI):
             bot = None
     else:
         logger.info("Telegram bot is not configured; dashboard will run without it")
-    logger.info("OTCHARTS_IQ_FEED_CONFIGURED=%s", otcharts_configured())
+    logger.info("OTCHARTS_POCKET_FEED_CONFIGURED=%s", otcharts_configured())
     try:
         yield
     finally:
@@ -1356,7 +1356,7 @@ async def forex_feed_diagnostic():
             if not iq_access:
                 return {"ok": False, "key_configured": True, "stage": "book_access",
                         "provider_http_status": venues_status, "iq_access": False,
-                        "message": "This OTCharts key does not currently have the IQ Option book enabled"}
+                        "message": "This OTCharts key does not currently have the Pocket Option book enabled"}
             candles_response = await client.get(
                 "https://otcharts.com/v1/candles",
                 params={"venue": "iq", "symbol": "EURUSD-OTC", "tf": 60, "limit": 2},
@@ -1365,7 +1365,7 @@ async def forex_feed_diagnostic():
             if candles_response.is_error:
                 return {"ok": False, "key_configured": True, "stage": "candles",
                         "iq_access": True, "provider_http_status": candles_response.status_code,
-                        "message": "IQ Option book is enabled but its EURUSD-OTC candle request was refused"}
+                        "message": "Pocket Option book is enabled but its EURUSD-OTC candle request was refused"}
             rows = candles_response.json().get("candles", [])
             valid = isinstance(rows, list) and len(rows) >= 2 and all(
                 isinstance(row, dict) and all(k in row for k in ("time", "open", "high", "low", "close"))
@@ -1374,7 +1374,7 @@ async def forex_feed_diagnostic():
             return {"ok": bool(valid), "key_configured": True, "stage": "complete" if valid else "schema",
                     "iq_access": True, "provider_http_status": candles_response.status_code,
                     "candle_count": len(rows) if isinstance(rows, list) else 0,
-                    "message": "IQ Option candles are reachable" if valid else "Provider response did not contain valid candle rows"}
+                    "message": "Pocket Option candles are reachable" if valid else "Provider response did not contain valid candle rows"}
         except (httpx.HTTPError, ValueError, TypeError):
             logger.exception("OTCharts safe diagnostic failed")
             return {"ok": False, "key_configured": True, "stage": "network_or_json",
@@ -1391,14 +1391,14 @@ async def forex_signal(symbol: str, request: Request, timeframe: str = Query(def
     if symbol not in {item["symbol"] for item in BINARY_PAIRS}:
         raise HTTPException(status_code=400, detail="Unsupported binary-options signal market")
     try:
-        # Prefer venue-specific IQ candles when configured. Preserve the previously
+        # Prefer venue-specific Pocket Option candles when configured. Preserve the previously
         # working public-feed path as a graceful fallback so the assistant doesn't
         # dead-end with "no candles" solely because OTCharts is absent.
         if otcharts_configured():
             try:
                 raw_candles = await get_iq_candles(symbol, intervals[timeframe], 100)
                 candles = get_completed_iq_candles(raw_candles)
-                source = "OTCharts IQ Option venue candles"
+                source = "OTCharts Pocket Option venue candles"
             except httpx.HTTPError as iq_feed_error:
                 # A configured key can still be expired, rate-limited, or lack
                 # IQ venue access. Fall back to real public spot-FX candles rather
@@ -1425,7 +1425,7 @@ async def forex_signal(symbol: str, request: Request, timeframe: str = Query(def
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
     except httpx.HTTPError:
-        raise HTTPException(status_code=502, detail="IQ Option candle feed is temporarily unavailable; no signal was generated")
+        raise HTTPException(status_code=502, detail="Pocket Option candle feed is temporarily unavailable; no signal was generated")
 
 @app.get("/api/signals/history")
 async def customer_signal_history(request: Request, limit: int = Query(default=50, ge=1, le=100)):
