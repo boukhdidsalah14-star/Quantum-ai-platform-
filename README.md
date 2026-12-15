@@ -5,12 +5,12 @@ QUANTUM AI is a mobile-first trading workspace with Forex and crypto market char
 ## Current product scope
 
 - **IC Markets through cTrader:** secure account authorization, account discovery and sync, market data, demo manual order controls, risk settings, and the cTrader auto-strategy controls already present in the app. Live actions remain behind their existing server-side and customer-consent gates.
-- **IQ Option:** Forex CALL / PUT / WAIT signal analysis. IQ Option account authorization and order execution are not connected.
+- **Pocket Option:** Forex CALL / PUT / WAIT signal analysis. Pocket Option account authorization and order execution are not connected.
 - **Forex:** public read-only candles and market overview, ten chart symbols, eight selected binary-analysis pairs, and signal/backtest endpoints.
 - **Crypto:** a separate market-analysis panel with a selectable ten-coin watchlist, independent candlestick chart, timeframes, signals and backtesting. Public market data is read-only and comes from CoinGecko; QUANTUM AI does not require a crypto exchange account or send crypto orders.
 - **Customer accounts, membership, payment validation, referral tracking, Telegram Mini App access, and responsive advertising placement.**
 
-The approved app appearance and bottom navigation are preserved. The supported platform directory contains only IC Markets/cTrader and IQ Option.
+The approved app appearance and bottom navigation are preserved. The supported platform directory contains only IC Markets/cTrader and Pocket Option.
 
 ## Market data API
 
@@ -62,4 +62,4 @@ Required environment values depend on enabled features. Never commit bot tokens,
 
 ## Safety
 
-Market analysis is informational and does not guarantee profitable results. Public market prices are not necessarily executable broker prices. The app keeps its existing cTrader safety checks and authorization gates; do not enable live execution until account-specific demo testing and operational review are complete. IQ Option is signals-only. Crypto market charts and signals are read-only and do not place crypto orders.
+Market analysis is informational and does not guarantee profitable results. Public market prices are not necessarily executable broker prices. The app keeps its existing cTrader safety checks and authorization gates; do not enable live execution until account-specific demo testing and operational review are complete. Pocket Option is signals-only. Crypto market charts and signals are read-only and do not place crypto orders.
