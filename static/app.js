@@ -51,7 +51,7 @@ function warmBinaryCandleCache(){
  })();
 }
 function renderPairList(){ $("pair-list").innerHTML=binaryPairs.map(p=>'<button class="pair-item '+(p.symbol===selectedBinary.symbol?'active':'')+'" data-pair="'+p.symbol+'"><span class="flag">'+p.flag+'</span><span><b>'+p.label+'</b><small>Binary Options · Forex</small></span><span class="pair-price">'+(marketMap[p.symbol]?.price?money(marketMap[p.symbol].price):"—")+'</span></button>').join("");document.querySelectorAll("[data-pair]").forEach(b=>b.addEventListener("click",()=>{selectedBinary=binaryPairs.find(p=>p.symbol===b.dataset.pair);setSelected(pairs.find(p=>p.symbol===b.dataset.pair));$("signal-pair-title").textContent=selectedBinary.label;renderPairList()}))}
-function renderTicker(){let items=pairs.map(p=>'<span>'+p.flag+' '+p.label+' <b>'+(marketMap[p.symbol]?.price?money(marketMap[p.symbol].price):"LIVE")+'</b></span>');items.push('<span>₿ BTC / USDT <b>PUBLIC CRYPTO DATA</b></span>');$("ticker").innerHTML=items.concat(items).join("");}
+function renderTicker(){let items=pairs.map(p=>'<span>'+p.flag+' '+p.label+' <b>'+(marketMap[p.symbol]?.price?money(marketMap[p.symbol].price):"CONNECT CTRADER")+'</b></span>');items.push('<span>₿ BTC / USDT <b>PUBLIC CRYPTO DATA</b></span>');$("ticker").innerHTML=items.concat(items).join("");}
 function renderForexWatchlist(){
  const root=$("forex-watchlist");if(!root)return;
  root.innerHTML=pairs.map(p=>{
@@ -77,7 +77,7 @@ function renderCTraderCryptoWatchlist(markets){
   nav("automation");toast(symbol+" added to the cTrader AutoTrader symbols");
  }));
 }
-async function loadMarkets(){try{let r=await fetch("/api/market-data/forex/markets");if(!r.ok)throw Error("Forex feed unavailable");let d=await r.json();marketMap={};(d.markets||[]).forEach(m=>marketMap[m.symbol]=m);renderPairList();renderTicker();renderForexWatchlist();$("feed-label").textContent="BINARY OPTIONS · INDEPENDENT FOREX FEED";warmBinaryCandleCache();}catch(e){$("ticker").innerHTML="<span>LIVE FOREX FEED TEMPORARILY UNAVAILABLE</span>";$("feed-label").textContent="Feed unavailable";renderForexWatchlist()}}
+async function loadMarkets(){try{let r=await fetch("/api/market-data/forex/markets");if(!r.ok)throw Error("Forex feed unavailable");let d=await r.json();marketMap={};(d.markets||[]).forEach(m=>marketMap[m.symbol]=m);renderPairList();renderTicker();renderForexWatchlist();$("feed-label").textContent="IC MARKETS CTRADER DEMO · ACCOUNT REQUIRED";}catch(e){$("ticker").innerHTML="<span>LIVE FOREX FEED TEMPORARILY UNAVAILABLE</span>";$("feed-label").textContent="Feed unavailable";renderForexWatchlist()}}
 const cryptoAssets=["BTCUSDT","ETHUSDT","BNBUSDT","XRPUSDT","SOLUSDT","TRXUSDT","DOGEUSDT","ADAUSDT","BCHUSDT","LINKUSDT"];
 $("crypto-symbol").innerHTML=cryptoAssets.map(s=>'<option value="'+s+'">'+s.replace("USDT","")+' / USDT</option>').join("");
 function selectCryptoAsset(symbol,quote){
@@ -183,19 +183,9 @@ async function loadChart(){
   chartCandles=d.candles;chartEmptyMessage="No recent candles were returned by cTrader.";
   if(source)source.textContent="IC MARKETS · cTRADER";
  }catch(ctraderError){
-  try{
-   const granularity={"1m":60,"5m":300,"15m":900,"30m":1800,"1h":3600,"4h":14400,"1d":86400}[tf]||900;
-   const r=await fetch("/api/market-data/forex/candles/"+encodeURIComponent(selected.symbol)+"?granularity="+granularity+"&count=80");
-   const d=await r.json();
-   if(!r.ok)throw Error(d.detail||"Public market fallback unavailable");
-   chartCandles=Array.isArray(d.candles)?d.candles:[];
-   if(!chartCandles.length)throw Error("No fallback candles returned");
-   chartEmptyMessage="Market candles are temporarily unavailable.";
-   if(source)source.textContent="PUBLIC FOREX DATA · NOT IC MARKETS";
-  }catch(fallbackError){
-   chartCandles=[];chartEmptyMessage="Chart unavailable. Reconnect IC Markets cTrader or try again later.";
-   if(source)source.textContent="MARKET DATA UNAVAILABLE";
-  }
+  chartCandles=[];
+  chartEmptyMessage="Connect and sync your IC Markets cTrader demo account to load Forex candles.";
+  if(source)source.textContent="CONNECT IC MARKETS CTRADER DEMO";
  }
  const last=chartCandles.at(-1);$("current-price").textContent=last?money(last.close):"—";drawChart();
 }
@@ -284,7 +274,7 @@ $("checkout-button").addEventListener("click",async()=>{let b=$("checkout-button
 $("copy-address").addEventListener("click",async()=>{try{await navigator.clipboard.writeText($("pay-address").textContent);toast("Address copied")}catch{toast("Select and copy the address")}});
 async function generateSignal(pair,container,detail){
  if(!signed||!member){nav("account");toast("Sign in and activate the $49 membership first");return}
- container.className="signal-result idle";container.innerHTML="<div class='signal-arrow'>⌁</div><b>ANALYSING BINARY OPTIONS…</b><small>Checking Pocket Option OTC candles (public Forex fallback if unavailable)</small>";
+ container.className="signal-result idle";container.innerHTML="<div class='signal-arrow'>⌁</div><b>ANALYSING BINARY OPTIONS…</b><small>Fetching IC Markets cTrader demo reference candles (not Pocket Option OTC)</small>";
  try{
   const tf=$("signal-timeframe").value;const r=await fetch("/api/signals/forex/"+encodeURIComponent(pair.symbol)+"?timeframe="+tf);const d=await r.json();if(!r.ok)throw Error(d.detail||"Signal unavailable");
   const dir=d.direction||"WAIT";container.className="signal-result "+(dir==="CALL"?"call":dir==="PUT"?"put":"idle");
