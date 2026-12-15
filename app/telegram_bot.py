@@ -64,7 +64,7 @@ async def help_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> No
 async def status(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     await update.effective_message.reply_text(
         "🟢 QUANTUM AI dashboard: available\n📈 Forex and crypto public data: read-only\n"
-        "🧠 CALL / PUT / WAIT analysis: available\n🔒 Supported app broker connections: cTrader and IQ Option signals."
+        "🧠 CALL / PUT / WAIT analysis: available\n🔒 Supported app broker connections: cTrader and Pocket Option signals."
     )
 
 
