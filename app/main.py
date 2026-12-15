@@ -1320,17 +1320,15 @@ async def risk_policy():
 
 @app.get("/api/market-data/forex/markets")
 async def forex_markets():
-    """Return the Forex watchlist without pretending an external feed is connected."""
+    """Return public spot-FX reference quotes for the Forex watchlist."""
+    from app.forex_market_data import get_market_overview as get_forex_market_overview
+    markets = await get_forex_market_overview()
     return {
-        "source": "IC Markets cTrader demo (connect an account to load broker prices)",
+        "source": "PUBLIC SPOT-FX REFERENCE · NOT POCKET OPTION OTC",
         "category": "forex",
         "account_connected": False,
         "execution_enabled": False,
-        "markets": [
-            {"symbol": item["symbol"], "display_name": item["label"],
-             "price": None, "is_suspended": True}
-            for item in FOREX_PAIRS
-        ],
+        "markets": markets,
     }
 
 
@@ -1341,8 +1339,7 @@ async def forex_candles(
     granularity: int = Query(default=900),
     count: int = Query(default=100, ge=20, le=200),
 ):
-    """Use only the user's connected IC Markets cTrader demo feed; no Yahoo/OTCharts."""
-    customer = require_paid_customer(request)
+    """Serve public spot-FX reference candles, not Pocket Option OTC quotes."""
     timeframes = {60: "1m", 300: "5m", 900: "15m", 1800: "30m",
                   3600: "1h", 14400: "4h", 86400: "1d"}
     timeframe = timeframes.get(granularity)
@@ -1351,25 +1348,19 @@ async def forex_candles(
     if symbol not in {item["symbol"] for item in FOREX_PAIRS}:
         raise HTTPException(status_code=400, detail="Unsupported Forex symbol")
     try:
-        data = await get_ctrader_demo_candles(customer["id"], symbol, timeframe, count)
-        return {**data, "granularity": granularity,
-                "source": "IC Markets cTrader demo market data",
+        candles = await get_forex_reference_candles(symbol, granularity, count)
+        return {"candles": candles, "granularity": granularity,
+                "source": "PUBLIC SPOT-FX REFERENCE · NOT POCKET OPTION OTC",
                 "execution_enabled": False}
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
-    except CTraderOpenAPIError as exc:
-        raise HTTPException(status_code=503, detail=str(exc))
-
+    except httpx.HTTPError:
+        raise HTTPException(status_code=503, detail="Public Forex reference data is temporarily unavailable")
 
 @app.get("/api/market-data/forex/diagnostic")
 async def forex_feed_diagnostic():
-    """Report that external Yahoo Finance and OTCharts feeds are disabled."""
-    return {
-        "ok": False,
-        "key_configured": False,
-        "stage": "disabled",
-        "message": "Yahoo Finance and OTCharts integrations are disabled. Connect IC Markets cTrader demo for Forex candles.",
-    }
+    return {"ok": True, "key_configured": False, "stage": "public_reference",
+            "message": "Public spot-FX reference candles; not Pocket Option OTC data."}
 
 
 @app.get("/api/signals/forex/{symbol}")
@@ -1382,13 +1373,10 @@ async def forex_signal(symbol: str, request: Request, timeframe: str = Query(def
     if symbol not in {item["symbol"] for item in BINARY_PAIRS}:
         raise HTTPException(status_code=400, detail="Unsupported binary-options signal market")
     try:
-        # No Yahoo Finance or OTCharts credentials are used. Reference candles come
-        # only from the customer's connected IC Markets cTrader demo account.
-        # These are spot-FX candles, not Pocket Option's OTC book.
-        broker_data = await get_ctrader_demo_candles(customer["id"], symbol, timeframe, 100)
-        raw_candles = broker_data.get("candles") or []
+        # Public spot-FX reference candles; never represented as Pocket Option OTC.
+        raw_candles = await get_forex_reference_candles(symbol, intervals[timeframe], 100)
         candles = raw_candles[:-1] if len(raw_candles) >= 2 else []
-        source = "IC Markets cTrader demo spot-FX reference (not Pocket Option OTC)"
+        source = "PUBLIC SPOT-FX REFERENCE · NOT POCKET OPTION OTC"
         result = analyze_candles(candles, timeframe)
         result.update({"symbol": symbol, "category": "forex", "market_type": "binary_options",
                        "source": source, "execution_enabled": False})
@@ -1399,8 +1387,8 @@ async def forex_signal(symbol: str, request: Request, timeframe: str = Query(def
         return result
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
-    except CTraderOpenAPIError as exc:
-        raise HTTPException(status_code=503, detail=str(exc))
+    except httpx.HTTPError:
+        raise HTTPException(status_code=503, detail="Public Forex reference data is temporarily unavailable")
 
 @app.get("/api/signals/history")
 async def customer_signal_history(request: Request, limit: int = Query(default=50, ge=1, le=100)):
