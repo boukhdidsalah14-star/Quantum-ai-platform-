@@ -59,7 +59,7 @@ function warmBinaryCandleCache(){
  })();
 }
 function renderPairList(){ $("pair-list").innerHTML=binaryPairs.map(p=>'<button class="pair-item '+(p.symbol===selectedBinary.symbol?'active':'')+'" data-pair="'+p.symbol+'"><b>'+p.label+'</b></button>').join("");document.querySelectorAll("[data-pair]").forEach(b=>b.addEventListener("click",()=>{selectedBinary=binaryPairs.find(p=>p.symbol===b.dataset.pair);setSelected(pairs.find(p=>p.symbol===b.dataset.pair));$("signal-pair-title").textContent=selectedBinary.label;renderPairList()}))}
-function renderTicker(){let items=pairs.map(p=>'<span>'+p.flag+' '+p.label+' <b>'+(marketMap[p.symbol]?.price?money(marketMap[p.symbol].price):"CONNECT CTRADER")+'</b></span>');items.push('<span>₿ BTC / USDT <b>PUBLIC CRYPTO DATA</b></span>');$("ticker").innerHTML=items.concat(items).join("");}
+function renderTicker(){let items=pairs.map(p=>'<span>'+p.label+' <b>'+(marketMap[p.symbol]?.price?money(marketMap[p.symbol].price):"REFERENCE DATA")+'</b></span>');items.push('<span>₿ BTC / USDT <b>PUBLIC CRYPTO DATA</b></span>');$("ticker").innerHTML=items.concat(items).join("");}
 function renderForexWatchlist(){
  const root=$("forex-watchlist");if(!root)return;
  root.innerHTML=pairs.map(p=>{
@@ -85,7 +85,7 @@ function renderCTraderCryptoWatchlist(markets){
   nav("automation");toast(symbol+" added to the cTrader AutoTrader symbols");
  }));
 }
-async function loadMarkets(){try{let r=await fetch("/api/market-data/forex/markets");if(!r.ok)throw Error("Forex feed unavailable");let d=await r.json();marketMap={};(d.markets||[]).forEach(m=>marketMap[m.symbol]=m);renderPairList();renderTicker();renderForexWatchlist();$("feed-label").textContent="IC MARKETS CTRADER DEMO · ACCOUNT REQUIRED";}catch(e){$("ticker").innerHTML="<span>LIVE FOREX FEED TEMPORARILY UNAVAILABLE</span>";$("feed-label").textContent="Feed unavailable";renderForexWatchlist()}}
+async function loadMarkets(){try{let r=await fetch("/api/market-data/forex/markets");if(!r.ok)throw Error("Forex feed unavailable");let d=await r.json();marketMap={};(d.markets||[]).forEach(m=>marketMap[m.symbol]=m);renderPairList();renderTicker();renderForexWatchlist();$("feed-label").textContent=d.source||"PUBLIC SPOT-FX REFERENCE · NOT POCKET OPTION OTC";}catch(e){$("ticker").innerHTML="<span>LIVE FOREX FEED TEMPORARILY UNAVAILABLE</span>";$("feed-label").textContent="PUBLIC FOREX DATA TEMPORARILY UNAVAILABLE";renderForexWatchlist()}}
 const cryptoAssets=["BTCUSDT","ETHUSDT","BNBUSDT","XRPUSDT","SOLUSDT","TRXUSDT","DOGEUSDT","ADAUSDT","BCHUSDT","LINKUSDT"];
 $("crypto-symbol").innerHTML=cryptoAssets.map(s=>'<option value="'+s+'">'+s.replace("USDT","")+' / USDT</option>').join("");
 function selectCryptoAsset(symbol,quote){
@@ -184,9 +184,10 @@ async function loadChart(){
   }catch(error){chartCandles=[];chartEmptyMessage="Crypto chart unavailable. Public market data may be temporarily offline.";if(source)source.textContent="CRYPTO DATA UNAVAILABLE";$("current-price").textContent="—";drawChart();return;}
  }
  try{
-  const r=await fetch("/api/connections/ctrader/candles/"+encodeURIComponent(selected.symbol)+"?timeframe="+encodeURIComponent(tf)+"&count=80");
+  const granularity=({"1m":60,"5m":300,"15m":900,"30m":1800,"1h":3600,"4h":14400,"1d":86400})[tf]||900;
+  const r=await fetch("/api/market-data/forex/candles/"+encodeURIComponent(selected.symbol)+"?granularity="+granularity+"&count=80",{cache:"no-store"});
   const d=await r.json();
-  if(!r.ok)throw Error(d.detail||"IC Markets cTrader chart unavailable");
+  if(!r.ok)throw Error(d.detail||"Public Forex chart unavailable");
   if(!Array.isArray(d.candles)||!d.candles.length)throw Error("cTrader returned no candles");
   chartCandles=d.candles;chartEmptyMessage="No recent candles were returned by cTrader.";
   if(source)source.textContent=d.source||"FOREX REFERENCE DATA";
@@ -281,7 +282,7 @@ $("signout-button").addEventListener("click",async()=>{await fetch("/api/auth/lo
 $("checkout-button").addEventListener("click",async()=>{let b=$("checkout-button");b.disabled=true;try{let r=await fetch("/api/subscription/checkout",{method:"POST"});let d=await r.json();if(!r.ok)throw Error(d.detail||"Checkout failed");$("pay-amount").textContent=d.pay_amount+" USDT";$("pay-address").textContent=d.pay_address;$("pay-id").textContent=d.payment_id||"—";$("pay-order-id").textContent=d.order_id||"—";$("payment-status").textContent=String(d.payment_status||"waiting").toUpperCase();$("payment-box").hidden=false;toast("Payment request created");}catch(e){toast(e.message)}finally{b.disabled=false}});
 $("copy-address").addEventListener("click",async()=>{try{await navigator.clipboard.writeText($("pay-address").textContent);toast("Address copied")}catch{toast("Select and copy the address")}});
 async function generateSignal(pair,container,detail){
- if(!signed||!member){nav("account");toast("Sign in and activate the $49 membership first");return}
+ if(!signed||!member){nav("account");toast("Sign in and activate your membership first");return}
  container.className="signal-result idle";container.innerHTML="<div class='signal-arrow'>⌁</div><b>ANALYSING BINARY OPTIONS…</b><small>Checking available reference price data</small>";
  try{
   const tf=$("signal-timeframe").value;const r=await fetch("/api/signals/forex/"+encodeURIComponent(pair.symbol)+"?timeframe="+tf);const d=await r.json();if(!r.ok)throw Error(d.detail||"Signal unavailable");
