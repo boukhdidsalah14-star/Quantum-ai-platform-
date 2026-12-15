@@ -43,7 +43,7 @@ async def _fetch(symbol: str, tf: int) -> list[dict[str, Any]]:
         )
     ot_symbol = SYMBOLS.get(symbol)
     if not ot_symbol:
-        raise ValueError("Unsupported Pocket Option Forex symbol")
+        raise ValueError("Unsupported Pocket Option OTC symbol")
     async with httpx.AsyncClient(timeout=httpx.Timeout(12.0, connect=5.0)) as client:
         response = await client.get(
             BASE_URL,
