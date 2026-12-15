@@ -1,6 +1,6 @@
 # QUANTUM AI — Professional Product Roadmap
 
-This roadmap is the delivery checklist for the current QUANTUM AI platform. It preserves the existing blue/black mobile-first design and the selected platform scope: IQ Option, MEXC, cTrader and IC Markets.
+This roadmap is the delivery checklist for the current QUANTUM AI platform. It preserves the existing blue/black mobile-first design and the selected platform scope: Pocket Option, MEXC, cTrader and IC Markets.
 
 ## Delivery rules
 
@@ -15,7 +15,7 @@ This roadmap is the delivery checklist for the current QUANTUM AI platform. It p
 
 - [ ] Build Android debug APK in GitHub Actions and retain a downloadable artifact.
 - [ ] Verify Android manifest, overlay permission flow, foreground service lifecycle and stop action.
-- [ ] Test floating assistant on a physical Android device over IQ Option app and Chrome.
+- [ ] Test floating assistant on a physical Android device over Pocket Option app and Chrome.
 - [ ] Verify signal API response parsing, supported symbols, timeframe mapping, timeout and error states.
 - [ ] Add persistent local signal history and prevent duplicate result submissions.
 - [ ] Add automated API smoke tests for health, Forex markets, candles and signals.
@@ -43,7 +43,7 @@ This roadmap is the delivery checklist for the current QUANTUM AI platform. It p
 
 ## Phase 4 — Broker integrations
 
-- [ ] IQ Option: verify official supported integration options before offering account connection or execution.
+- [ ] Pocket Option: verify official supported integration options before offering account connection or execution.
 - [ ] MEXC: test read-only market/account features separately from any live-trading permission.
 - [ ] cTrader: complete OAuth/account discovery and demo order lifecycle tests.
 - [ ] IC Markets: validate the exact supported cTrader/MT integration route and account region.
@@ -71,6 +71,6 @@ This roadmap is the delivery checklist for the current QUANTUM AI platform. It p
 
 ## Current floating assistant scope
 
-Implemented in the Android source branch: draggable overlay circle, pair/expiry selectors, signal request, countdown and manual WIN/LOSS/DRAW confirmation. It is informational only: it does not place IQ Option orders, inspect the broker screen or automatically detect the result.
+Implemented in the Android source branch: draggable overlay circle, pair/expiry selectors, signal request, countdown and manual WIN/LOSS/DRAW confirmation. It is informational only: it does not place Pocket Option orders, inspect the broker screen or automatically detect the result.
 
 **Current status:** source committed; Android APK build and physical-device behavior still require verification.
