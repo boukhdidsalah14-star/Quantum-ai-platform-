@@ -9,12 +9,12 @@ def broker_capabilities() -> dict:
     """
     brokers = [
         {
-            "id": "iq_option", "name": "IQ Option", "category": "binary_options",
+            "id": "pocket_option", "name": "Pocket Option", "category": "binary_options",
             "status": "signals_only_not_connected", "connection_verified": False,
             "supported_scope": ["public_forex_market_data", "binary_signal_analysis"],
             "execution_enabled": False, "demo_execution_enabled": False,
             "real_execution_enabled": False,
-            "note": "Signals and market analysis only. IQ Option account authorization and order execution are not connected.",
+            "note": "Signals and market analysis only. Pocket Option account authorization and order execution are not connected.",
         },
         {
             "id": "ic_markets", "name": "IC Markets", "category": "forex_broker",
@@ -35,5 +35,5 @@ def broker_capabilities() -> dict:
         "demo_execution_available": True,
         "live_execution_enabled": False,
         "account_mode": "demo_first",
-        "binary_execution_note": "IQ Option is signals-only; no binary orders are sent.",
+        "binary_execution_note": "Pocket Option is signals-only; no binary orders are sent.",
     }
