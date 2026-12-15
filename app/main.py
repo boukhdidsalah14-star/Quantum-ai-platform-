@@ -18,6 +18,7 @@ from app.ctrader_risk import (init_db as init_ctrader_risk_db, update_settings a
 from app.ctrader_permissions import (init_db as init_ctrader_permissions_db, get_permission as get_ctrader_permission, set_demo_permission as set_ctrader_demo_permission, set_live_permission as set_ctrader_live_permission, revoke_all_permissions as revoke_ctrader_permissions, CTraderPermissionError)
 from app.ctrader_auto import (init_db as init_ctrader_auto_db, start_strategy as start_ctrader_auto_strategy, stop_strategy as stop_ctrader_auto_strategy, get_strategy as get_ctrader_auto_strategy, engine_loop as ctrader_auto_engine_loop)
 from app.ctrader_open_api import (init_db as init_ctrader_sync_db, discover_demo_accounts as discover_ctrader_demo_accounts, sync_demo_account as sync_ctrader_demo_account, saved_snapshot as get_ctrader_snapshot, clear_snapshot as clear_ctrader_snapshot, discover_demo_symbols as discover_ctrader_demo_symbols, get_demo_candles as get_ctrader_demo_candles, open_demo_trade as open_ctrader_demo_trade, amend_demo_position as amend_ctrader_demo_position, close_demo_position as execute_ctrader_demo_close, get_demo_trade_history as get_ctrader_demo_history, discover_live_accounts as discover_ctrader_live_accounts, discover_live_symbols as discover_ctrader_live_symbols, sync_live_account as sync_ctrader_live_account, saved_live_snapshot as get_ctrader_live_snapshot, open_live_trade as open_ctrader_live_trade, amend_live_position as amend_ctrader_live_position, close_live_position as execute_ctrader_live_close, CTraderOpenAPIError)
+from app.forex_market_data import get_candles as get_forex_reference_candles
 from app.signals import analyze_candles
 from app.signal_history import init_db as init_signal_history_db, record_signal, list_signals, set_signal_result, signal_statistics
 from app.backtest import backtest_candles
@@ -605,21 +606,31 @@ async def ctrader_demo_candles(
     timeframe: str = Query(default="15m"),
     count: int = Query(default=80, ge=20, le=200),
 ):
+    """Prefer connected IC Markets candles; fall back to public spot-FX chart data."""
     init_auth_db()
     init_ctrader_oauth_db()
     init_ctrader_sync_db()
     customer = get_customer_for_session(request.cookies.get(SESSION_COOKIE))
-    if not customer:
-        raise HTTPException(status_code=401, detail="Authentication required")
-    snapshot = get_ctrader_snapshot(customer["id"])
-    if not snapshot or snapshot.get("environment") != "demo":
-        raise HTTPException(status_code=409, detail="Connect and sync your IC Markets demo account to use broker candles")
+    if customer:
+        snapshot = get_ctrader_snapshot(customer["id"])
+        if snapshot and snapshot.get("environment") == "demo":
+            try:
+                return await get_ctrader_demo_candles(customer["id"], symbol, timeframe, count)
+            except CTraderOpenAPIError:
+                pass
+    granularities = {"1m": 60, "5m": 300, "15m": 900, "30m": 1800,
+                     "1h": 3600, "4h": 14400, "1d": 86400}
+    granularity = granularities.get(timeframe)
+    if not granularity:
+        raise HTTPException(status_code=400, detail="Unsupported chart timeframe")
     try:
-        return await get_ctrader_demo_candles(customer["id"], symbol, timeframe, count)
+        candles = await get_forex_reference_candles(symbol, granularity, count)
+        return {"candles": candles, "source": "PUBLIC SPOT-FX REFERENCE · NOT POCKET OPTION OTC",
+                "execution_enabled": False}
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
-    except CTraderOpenAPIError as exc:
-        raise HTTPException(status_code=502, detail=str(exc))
+    except httpx.HTTPError as exc:
+        raise HTTPException(status_code=503, detail="Public Forex chart data is temporarily unavailable")
 
 
 @app.get("/api/connections/ctrader/demo/history")
