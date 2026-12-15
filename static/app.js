@@ -189,11 +189,11 @@ async function loadChart(){
   if(!r.ok)throw Error(d.detail||"IC Markets cTrader chart unavailable");
   if(!Array.isArray(d.candles)||!d.candles.length)throw Error("cTrader returned no candles");
   chartCandles=d.candles;chartEmptyMessage="No recent candles were returned by cTrader.";
-  if(source)source.textContent="IC MARKETS · cTRADER";
+  if(source)source.textContent=d.source||"FOREX REFERENCE DATA";
  }catch(ctraderError){
   chartCandles=[];
-  chartEmptyMessage="Connect and sync your IC Markets cTrader demo account to load Forex candles.";
-  if(source)source.textContent="CONNECT IC MARKETS CTRADER DEMO";
+  chartEmptyMessage="Forex reference candles are temporarily unavailable.";
+  if(source)source.textContent="FOREX DATA UNAVAILABLE";
  }
  const last=chartCandles.at(-1);$("current-price").textContent=last?money(last.close):"—";drawChart();
 }
