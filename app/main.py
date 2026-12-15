@@ -1390,17 +1390,21 @@ async def forex_signal(symbol: str, request: Request, timeframe: str = Query(def
         raise HTTPException(status_code=400, detail="Unsupported signal timeframe")
     if symbol not in {item["symbol"] for item in BINARY_PAIRS}:
         raise HTTPException(status_code=400, detail="Unsupported binary-options signal market")
-    # IQ Option binary signals must be calculated from the IQ venue's own feed.
-    # Never silently substitute Yahoo spot-FX candles: OTC pricing can diverge.
-    if not otcharts_configured():
-        raise HTTPException(status_code=503, detail="IQ Option candle feed is not configured. No signal generated; Yahoo spot candles are not used for IQ Option.")
     try:
-        raw_candles = await get_iq_candles(symbol, intervals[timeframe], 100)
-        candles = get_completed_iq_candles(raw_candles)
+        # Prefer venue-specific IQ candles when configured. Preserve the previously
+        # working public-feed path as a graceful fallback so the assistant doesn't
+        # dead-end with "no candles" solely because OTCharts is absent.
+        if otcharts_configured():
+            raw_candles = await get_iq_candles(symbol, intervals[timeframe], 100)
+            candles = get_completed_iq_candles(raw_candles)
+            source = "OTCharts IQ Option venue candles"
+        else:
+            raw_candles = await get_forex_candles(symbol, intervals[timeframe], 100)
+            candles = get_completed_forex_candles(raw_candles)
+            source = "Yahoo Finance spot-FX proxy (not IQ OTC feed)"
         result = analyze_candles(candles, timeframe)
         result.update({"symbol": symbol, "category": "forex", "market_type": "binary_options",
-                       "source": "OTCharts IQ Option venue candles",
-                       "execution_enabled": False})
+                       "source": source, "execution_enabled": False})
         if customer:
             result["history_id"] = record_signal(customer["id"], "forex", symbol, timeframe,
                 result["direction"], result.get("signal_strength", "low"), result.get("score", 0),
