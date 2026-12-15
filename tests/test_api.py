@@ -117,7 +117,7 @@ def test_broker_registry_contains_only_selected_platforms():
     assert response.status_code == 200
     body = response.json()
     brokers = {item["id"]: item for item in body["brokers"]}
-    assert set(brokers) == {"iq_option", "ic_markets"}
+    assert set(brokers) == {"pocket_option", "ic_markets"}
     assert body["execution_enabled"] is False
     assert all(item["execution_enabled"] is False for item in body["brokers"])
     assert all(item["real_execution_enabled"] is False for item in body["brokers"])
@@ -281,8 +281,8 @@ def test_independent_forex_signal_endpoint_is_indicator_only(monkeypatch):
     async def fake_candles(symbol, granularity, count):
         assert (symbol, granularity, count) == ("frxEURUSD", 900, 100)
         return [{"open": 1.1, "high": 1.2, "low": 1.0, "close": 1.15}] * 60
-    monkeypatch.setattr(main, "get_iq_candles", fake_candles)
-    monkeypatch.setattr(main, "get_completed_iq_candles", lambda rows: rows)
+    monkeypatch.setattr(main, "get_pocket_candles", fake_candles)
+    monkeypatch.setattr(main, "get_completed_pocket_candles", lambda rows: rows)
     monkeypatch.setattr(main, "otcharts_configured", lambda: True)
     monkeypatch.setattr(main, "require_paid_customer", lambda request: {"id": "paid-customer"})
     monkeypatch.setattr(main, "record_signal", lambda *args: "test-signal-id")
@@ -291,7 +291,7 @@ def test_independent_forex_signal_endpoint_is_indicator_only(monkeypatch):
     body = response.json()
     assert body["symbol"] == "frxEURUSD"
     assert body["market_type"] == "binary_options"
-    assert body["source"] == "OTCharts IQ Option venue candles"
+    assert body["source"] == "OTCharts Pocket Option venue candles"
     assert body["execution_enabled"] is False
     assert body["direction"] in {"CALL", "PUT", "WAIT"}
 
