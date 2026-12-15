@@ -65,7 +65,7 @@ function renderForexWatchlist(){
  root.innerHTML=pairs.map(p=>{
   const quote=marketMap[p.symbol],price=quote&&Number.isFinite(Number(quote.price))?money(quote.price):"—";
   const live=!!(quote&&quote.price!==null&&Number.isFinite(Number(quote.price)));
-  return '<button type="button" class="watch-item '+(selected.symbol===p.symbol?'active':'')+'" data-watch-symbol="'+p.symbol+'"><span class="watch-name">'+p.flag+' <b>'+p.label+'</b></span><strong>'+price+'</strong><small class="'+(live?"up":"flat")+'">'+(live?"PUBLIC QUOTE":"FEED UNAVAILABLE")+'</small></button>';
+  return '<button type="button" class="watch-item '+(selected.symbol===p.symbol?'active':'')+'" data-watch-symbol="'+p.symbol+'"><span class="watch-name">'+'<b>'+p.label+'</b></span><strong>'+price+'</strong><small class="'+(live?"up":"flat")+'">'+(live?"PUBLIC QUOTE":"FEED UNAVAILABLE")+'</small></button>';
  }).join("");
  root.querySelectorAll("[data-watch-symbol]").forEach(button=>button.addEventListener("click",()=>{
   const pair=pairs.find(p=>p.symbol===button.dataset.watchSymbol);if(pair)setSelected(pair);
@@ -227,7 +227,7 @@ function drawChart(){
 }
 window.addEventListener("resize",drawChart);
 $("chart-ema20").addEventListener("change",drawChart);$("chart-ema50").addEventListener("change",drawChart);
-$("home-pair").innerHTML=pairs.map(p=>'<option value="'+p.symbol+'">'+p.flag+" "+p.label+'</option>').join("");$("floating-pair").innerHTML=binaryPairs.map(p=>'<option value="'+p.symbol+'">'+p.flag+" "+p.label+'</option>').join("");
+$("home-pair").innerHTML=pairs.map(p=>'<option value="'+p.symbol+'">'+p.label+'</option>').join("");$("floating-pair").innerHTML=binaryPairs.map(p=>'<option value="'+p.symbol+'">'+p.flag+" "+p.label+'</option>').join("");
 $("home-pair").addEventListener("change",e=>{const p=pairs.find(x=>x.symbol===e.target.value);if(p)setSelected(p);});$("home-timeframe").addEventListener("change",()=>{if(selectedMarketType==="crypto"&&!["1h","4h","1d"].includes($("home-timeframe").value))$("home-timeframe").value="1h";loadChart();});
 function updateAuthMode(){const c=window.quantumAuthConfig||{};const isAdmin=$("auth-email").value.trim().toLowerCase()===(c.admin_email||"").toLowerCase()&&!!c.admin_email;$("customer-password-wrap").hidden=isAdmin;$("auth-password").required=!isAdmin;$("signup-button").hidden=isAdmin||!c.registration_enabled;$("signin-button").textContent=isAdmin?"SEND ADMIN CODE":"SIGN IN";if(!isAdmin)$("admin-code-wrap").hidden=true;}
 $("auth-email").addEventListener("input",updateAuthMode);
