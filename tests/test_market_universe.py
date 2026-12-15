@@ -2,14 +2,14 @@ from app.crypto_market_data import ALLOWED_INTERVALS, ALLOWED_SYMBOLS
 from app.market_universe import BINARY_PAIRS, CRYPTO_ASSETS, FOREX_PAIRS
 
 
-def test_forex_universe_contains_ten_requested_markets():
-    assert len(FOREX_PAIRS) == 10
+def test_forex_universe_contains_expanded_supported_markets():
+    assert len(FOREX_PAIRS) == 29
     assert "frxXAUUSD" in {item["symbol"] for item in FOREX_PAIRS}
     assert "frxGBPJPY" in {item["symbol"] for item in FOREX_PAIRS}
 
 
 def test_binary_universe_exposes_all_supported_forex_markets():
-    assert len(BINARY_PAIRS) == 10
+    assert len(BINARY_PAIRS) == 29
     symbols = {item["symbol"] for item in BINARY_PAIRS}
     assert "frxGBPJPY" in symbols
     assert "frxNZDUSD" in symbols
