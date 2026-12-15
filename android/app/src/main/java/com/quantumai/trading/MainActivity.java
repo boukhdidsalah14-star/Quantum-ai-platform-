@@ -77,7 +77,7 @@ public class MainActivity extends Activity {
             askedOverlay = true;
             new AlertDialog.Builder(this)
                 .setTitle("Enable QUANTUM AI floating assistant?")
-                .setMessage("Allow display over other apps to use the movable signal circle over IQ Option or Chrome. No trades are placed by this assistant. You can choose NOT NOW and enable it later.")
+                .setMessage("Allow display over other apps to use the movable signal circle over Pocket Option or Chrome. No trades are placed by this assistant. You can choose NOT NOW and enable it later.")
                 .setPositiveButton("ENABLE", (dialog, which) -> {
                     Intent intent = new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
                             Uri.parse("package:" + getPackageName()));
