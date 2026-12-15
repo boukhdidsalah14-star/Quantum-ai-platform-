@@ -5,8 +5,8 @@ QUANTUM AI is a mobile-first trading workspace with Forex and crypto market char
 ## Current product scope
 
 - **IC Markets through cTrader:** secure account authorization, account discovery and sync, market data, demo manual order controls, risk settings, and the cTrader auto-strategy controls already present in the app. Live actions remain behind their existing server-side and customer-consent gates.
-- **Pocket Option:** Forex CALL / PUT / WAIT signal analysis. Pocket Option account authorization and order execution are not connected.
-- **Forex:** public read-only candles and market overview, ten chart symbols, eight selected binary-analysis pairs, and signal/backtest endpoints.
+- **Pocket Option:** Forex CALL / PUT / WAIT signal interface. Pocket Option account authorization and order execution are not connected. Signal candles are sourced from a connected IC Markets cTrader demo account and are spot-FX references, not Pocket Option OTC prices.
+- **Forex:** IC Markets cTrader demo candles for connected customers, ten chart symbols, eight selected binary-analysis pairs, and signal/backtest endpoints. No Yahoo Finance chart API or OTCharts API key is used. If cTrader is not connected, Forex candles and signals are unavailable rather than silently substituting another market.
 - **Crypto:** a separate market-analysis panel with a selectable ten-coin watchlist, independent candlestick chart, timeframes, signals and backtesting. Public market data is read-only and comes from CoinGecko; QUANTUM AI does not require a crypto exchange account or send crypto orders.
 - **Customer accounts, membership, payment validation, referral tracking, Telegram Mini App access, and responsive advertising placement.**
 
@@ -16,8 +16,8 @@ The approved app appearance and bottom navigation are preserved. The supported p
 
 - `GET /health` — service health and supported execution state.
 - `GET /api/market-universe` — Forex, binary-analysis and crypto watchlists.
-- `GET /api/market-data/forex/markets` — public Forex overview.
-- `GET /api/market-data/forex/candles/{symbol}?granularity=900&count=100` — Forex OHLC candles.
+- `GET /api/market-data/forex/markets` — Forex watchlist; prices require a connected cTrader demo account.
+- `GET /api/market-data/forex/candles/{symbol}?granularity=900&count=100` — authenticated IC Markets cTrader demo OHLC candles.
 - `GET /api/markets` — public crypto market overview.
 - `GET /api/candles/{symbol}?interval=1h&limit=100` — crypto OHLC candles; supported intervals are 1h, 4h and 1d.
 - `GET /api/signals/forex/{symbol}?timeframe=15m` — Forex signal analysis.
