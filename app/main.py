@@ -1395,9 +1395,21 @@ async def forex_signal(symbol: str, request: Request, timeframe: str = Query(def
         # working public-feed path as a graceful fallback so the assistant doesn't
         # dead-end with "no candles" solely because OTCharts is absent.
         if otcharts_configured():
-            raw_candles = await get_iq_candles(symbol, intervals[timeframe], 100)
-            candles = get_completed_iq_candles(raw_candles)
-            source = "OTCharts IQ Option venue candles"
+            try:
+                raw_candles = await get_iq_candles(symbol, intervals[timeframe], 100)
+                candles = get_completed_iq_candles(raw_candles)
+                source = "OTCharts IQ Option venue candles"
+            except httpx.HTTPError as iq_feed_error:
+                # A configured key can still be expired, rate-limited, or lack
+                # IQ venue access. Fall back to real public spot-FX candles rather
+                # than returning a dead-end error; label the proxy transparently.
+                logger.warning(
+                    "IQ venue candle provider unavailable (%s); using public spot-FX proxy",
+                    type(iq_feed_error).__name__,
+                )
+                raw_candles = await get_forex_candles(symbol, intervals[timeframe], 100)
+                candles = get_completed_forex_candles(raw_candles)
+                source = "Yahoo Finance spot-FX proxy (not IQ OTC feed)"
         else:
             raw_candles = await get_forex_candles(symbol, intervals[timeframe], 100)
             candles = get_completed_forex_candles(raw_candles)
