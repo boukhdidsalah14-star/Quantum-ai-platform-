@@ -7,7 +7,7 @@ from telegram import BotCommand, InlineKeyboardButton, InlineKeyboardMarkup, Men
 from telegram.ext import Application, CommandHandler, ContextTypes, MessageHandler, filters
 
 from app.crypto_market_data import ALLOWED_SYMBOLS, get_candles as get_crypto_candles, get_market_overview as get_crypto_markets
-from app.forex_market_data import SYMBOLS as FOREX_SYMBOLS, LABELS as FOREX_LABELS, get_candles as get_forex_candles
+from app.market_universe import FOREX_PAIRS
 from app.signals import analyze_candles
 from app.backtest import backtest_candles
 
@@ -15,14 +15,6 @@ logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 WEBAPP_URL = os.getenv("TELEGRAM_WEBAPP_URL", "").strip()
 MINI_APP_URL = WEBAPP_URL + "/?v=20261122-clean-market" if WEBAPP_URL.startswith("https://") else WEBAPP_URL
-
-
-def _forex_symbol(value: str) -> str:
-    value = value.strip().upper()
-    key = "frx" + (value[3:] if value.startswith("FRX") else value)
-    if key not in FOREX_SYMBOLS:
-        raise ValueError("Unsupported Forex symbol")
-    return key
 
 
 def _category(symbol: str) -> str:
@@ -69,7 +61,7 @@ async def status(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
 
 
 async def forex(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
-    lines = [f"{symbol} · {FOREX_LABELS[symbol]}" for symbol in FOREX_SYMBOLS]
+    lines = [f"{item['symbol']} · {item['label']}" for item in FOREX_PAIRS]
     await update.effective_message.reply_text("⚡ QUANTUM AI · FOREX WATCHLIST\n\n" + "\n".join(lines))
 
 
@@ -97,17 +89,6 @@ async def price(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     except Exception:
         logger.exception("Telegram /price request failed")
         await update.effective_message.reply_text("That crypto quote is temporarily unavailable.")
-
-
-async def _candles(symbol: str, timeframe: str, category: str, count: int = 100):
-    if category == "crypto":
-        if timeframe not in {"1h", "4h", "1d"}:
-            raise ValueError("Crypto timeframes: 1h, 4h, 1d")
-        return await get_crypto_candles(symbol, timeframe, count)
-    granularity = {"1m": 60, "5m": 300, "15m": 900, "30m": 1800, "1h": 3600, "4h": 14400, "1d": 86400}.get(timeframe)
-    if granularity is None:
-        raise ValueError("Unsupported Forex timeframe")
-    return await get_forex_candles(_forex_symbol(symbol), granularity, count)
 
 
 async def signal(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
