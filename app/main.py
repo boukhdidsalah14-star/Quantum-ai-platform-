@@ -13,9 +13,6 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from app.crypto_market_data import ALLOWED_SYMBOLS, get_candles, get_market_overview
 from app.market_universe import FOREX_PAIRS, BINARY_PAIRS, CRYPTO_ASSETS
-from app.forex_market_data import get_candles as get_forex_candles, completed_candles as get_completed_forex_candles, get_market_overview as get_forex_market_overview
-from app.otcharts_market_data import get_candles as get_pocket_candles, completed_candles as get_completed_pocket_candles
-from app.otcharts_market_data import configured as otcharts_configured
 from app.ctrader_oauth import (init_db as init_ctrader_oauth_db, configured as ctrader_oauth_configured, create_authorization as create_ctrader_authorization, complete_authorization as complete_ctrader_authorization, status as ctrader_authorization_status, delete_authorization as delete_ctrader_authorization, CTraderOAuthError)
 from app.ctrader_risk import (init_db as init_ctrader_risk_db, update_settings as update_ctrader_risk_settings, set_emergency_stop as set_ctrader_emergency_stop, get_status as get_ctrader_risk_status, CTraderRiskBlocked)
 from app.ctrader_permissions import (init_db as init_ctrader_permissions_db, get_permission as get_ctrader_permission, set_demo_permission as set_ctrader_demo_permission, set_live_permission as set_ctrader_live_permission, revoke_all_permissions as revoke_ctrader_permissions, CTraderPermissionError)
@@ -248,7 +245,6 @@ async def lifespan(app: FastAPI):
             bot = None
     else:
         logger.info("Telegram bot is not configured; dashboard will run without it")
-    logger.info("OTCHARTS_POCKET_FEED_CONFIGURED=%s", otcharts_configured())
     try:
         yield
     finally:
@@ -1313,72 +1309,56 @@ async def risk_policy():
 
 @app.get("/api/market-data/forex/markets")
 async def forex_markets():
-    try:
-        markets = await get_forex_market_overview()
-        return {"source": "Yahoo Finance public Forex data", "category": "forex",
-                "account_connected": False, "execution_enabled": False, "markets": markets}
-    except (ValueError, httpx.HTTPError):
-        raise HTTPException(status_code=502, detail="Yahoo Finance Forex market data is temporarily unavailable")
+    """Return the Forex watchlist without pretending an external feed is connected."""
+    return {
+        "source": "IC Markets cTrader demo (connect an account to load broker prices)",
+        "category": "forex",
+        "account_connected": False,
+        "execution_enabled": False,
+        "markets": [
+            {"symbol": item["symbol"], "display_name": item["label"],
+             "price": None, "is_suspended": True}
+            for item in FOREX_PAIRS
+        ],
+    }
 
 
 @app.get("/api/market-data/forex/candles/{symbol}")
-async def forex_candles(symbol: str, granularity: int = Query(default=900),
-                        count: int = Query(default=100, ge=20, le=200)):
+async def forex_candles(
+    symbol: str,
+    request: Request,
+    granularity: int = Query(default=900),
+    count: int = Query(default=100, ge=20, le=200),
+):
+    """Use only the user's connected IC Markets cTrader demo feed; no Yahoo/OTCharts."""
+    customer = require_paid_customer(request)
+    timeframes = {60: "1m", 300: "5m", 900: "15m", 1800: "30m",
+                  3600: "1h", 14400: "4h", 86400: "1d"}
+    timeframe = timeframes.get(granularity)
+    if not timeframe:
+        raise HTTPException(status_code=400, detail="Unsupported Forex candle interval")
+    if symbol not in {item["symbol"] for item in FOREX_PAIRS}:
+        raise HTTPException(status_code=400, detail="Unsupported Forex symbol")
     try:
-        return {"symbol": symbol, "granularity": granularity,
-                "source": "Yahoo Finance public Forex data",
-                "candles": await get_forex_candles(symbol, granularity, count),
+        data = await get_ctrader_demo_candles(customer["id"], symbol, timeframe, count)
+        return {**data, "granularity": granularity,
+                "source": "IC Markets cTrader demo market data",
                 "execution_enabled": False}
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
-    except httpx.HTTPError:
-        raise HTTPException(status_code=502, detail="Yahoo Finance Forex candles are temporarily unavailable")
+    except CTraderOpenAPIError as exc:
+        raise HTTPException(status_code=503, detail=str(exc))
 
 
 @app.get("/api/market-data/forex/diagnostic")
 async def forex_feed_diagnostic():
-    """Safe one-shot provider diagnostic; never returns or logs the OTCharts credential."""
-    api_key = os.getenv("OTCHARTS_API_KEY", "").strip()
-    if not api_key:
-        return {"ok": False, "key_configured": False, "stage": "configuration",
-                "message": "OTCHARTS_API_KEY is missing on the service"}
-    headers = {"Authorization": f"Bearer {api_key}", "Accept": "application/json"}
-    async with httpx.AsyncClient(timeout=httpx.Timeout(12.0, connect=5.0)) as client:
-        try:
-            venues_response = await client.get("https://otcharts.com/v1/venues", headers=headers)
-            venues_status = venues_response.status_code
-            if venues_response.is_error:
-                return {"ok": False, "key_configured": True, "stage": "venues",
-                        "provider_http_status": venues_status,
-                        "message": "OTCharts rejected the key or venue-access lookup"}
-            venues = venues_response.json().get("venues", [])
-            pocket_option_access = next((bool(v.get("open")) for v in venues if v.get("id") == "otc"), False)
-            if not pocket_option_access:
-                return {"ok": False, "key_configured": True, "stage": "book_access",
-                        "provider_http_status": venues_status, "pocket_option_access": False,
-                        "message": "This OTCharts key does not currently have the Pocket Option book enabled"}
-            candles_response = await client.get(
-                "https://otcharts.com/v1/candles",
-                params={"venue": "otc", "symbol": "EURUSD_otc", "tf": 60, "limit": 2},
-                headers=headers,
-            )
-            if candles_response.is_error:
-                return {"ok": False, "key_configured": True, "stage": "candles",
-                        "pocket_option_access": True, "provider_http_status": candles_response.status_code,
-                        "message": "Pocket Option book is enabled but its EURUSD_otc candle request was refused"}
-            rows = candles_response.json().get("candles", [])
-            valid = isinstance(rows, list) and len(rows) >= 2 and all(
-                isinstance(row, dict) and all(k in row for k in ("time", "open", "high", "low", "close"))
-                for row in rows
-            )
-            return {"ok": bool(valid), "key_configured": True, "stage": "complete" if valid else "schema",
-                    "pocket_option_access": True, "provider_http_status": candles_response.status_code,
-                    "candle_count": len(rows) if isinstance(rows, list) else 0,
-                    "message": "Pocket Option candles are reachable" if valid else "Provider response did not contain valid candle rows"}
-        except (httpx.HTTPError, ValueError, TypeError):
-            logger.exception("OTCharts safe diagnostic failed")
-            return {"ok": False, "key_configured": True, "stage": "network_or_json",
-                    "message": "OTCharts diagnostic request failed; check Render logs for sanitized exception"}
+    """Report that external Yahoo Finance and OTCharts feeds are disabled."""
+    return {
+        "ok": False,
+        "key_configured": False,
+        "stage": "disabled",
+        "message": "Yahoo Finance and OTCharts integrations are disabled. Connect IC Markets cTrader demo for Forex candles.",
+    }
 
 
 @app.get("/api/signals/forex/{symbol}")
@@ -1391,29 +1371,13 @@ async def forex_signal(symbol: str, request: Request, timeframe: str = Query(def
     if symbol not in {item["symbol"] for item in BINARY_PAIRS}:
         raise HTTPException(status_code=400, detail="Unsupported binary-options signal market")
     try:
-        # Prefer venue-specific Pocket Option candles when configured. Preserve the previously
-        # working public-feed path as a graceful fallback so the assistant doesn't
-        # dead-end with "no candles" solely because OTCharts is absent.
-        if otcharts_configured():
-            try:
-                raw_candles = await get_pocket_candles(symbol, intervals[timeframe], 100)
-                candles = get_completed_pocket_candles(raw_candles)
-                source = "OTCharts Pocket Option venue candles"
-            except httpx.HTTPError as pocket_feed_error:
-                # A configured key can still be expired, rate-limited, or lack
-                # Pocket Option OTC venue access. Fall back to real public spot-FX candles rather
-                # than returning a dead-end error; label the proxy transparently.
-                logger.warning(
-                    "Pocket Option OTC candle provider unavailable (%s); using public spot-FX proxy",
-                    type(pocket_feed_error).__name__,
-                )
-                raw_candles = await get_forex_candles(symbol, intervals[timeframe], 100)
-                candles = get_completed_forex_candles(raw_candles)
-                source = "Yahoo Finance spot-FX proxy (not Pocket Option OTC feed)"
-        else:
-            raw_candles = await get_forex_candles(symbol, intervals[timeframe], 100)
-            candles = get_completed_forex_candles(raw_candles)
-            source = "Yahoo Finance spot-FX proxy (not Pocket Option OTC feed)"
+        # No Yahoo Finance or OTCharts credentials are used. Reference candles come
+        # only from the customer's connected IC Markets cTrader demo account.
+        # These are spot-FX candles, not Pocket Option's OTC book.
+        broker_data = await get_ctrader_demo_candles(customer["id"], symbol, timeframe, 100)
+        raw_candles = broker_data.get("candles") or []
+        candles = raw_candles[:-1] if len(raw_candles) >= 2 else []
+        source = "IC Markets cTrader demo spot-FX reference (not Pocket Option OTC)"
         result = analyze_candles(candles, timeframe)
         result.update({"symbol": symbol, "category": "forex", "market_type": "binary_options",
                        "source": source, "execution_enabled": False})
@@ -1424,8 +1388,8 @@ async def forex_signal(symbol: str, request: Request, timeframe: str = Query(def
         return result
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
-    except httpx.HTTPError:
-        raise HTTPException(status_code=502, detail="Pocket Option candle feed is temporarily unavailable; no signal was generated")
+    except CTraderOpenAPIError as exc:
+        raise HTTPException(status_code=503, detail=str(exc))
 
 @app.get("/api/signals/history")
 async def customer_signal_history(request: Request, limit: int = Query(default=50, ge=1, le=100)):
