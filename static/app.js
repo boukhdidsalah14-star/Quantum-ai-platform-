@@ -1,29 +1,37 @@
 (()=> {
 const $=id=>document.getElementById(id);
 const pairs=[
- {symbol:"frxEURUSD",label:"EUR / USD",flag:"🇪🇺🇺🇸"},
- {symbol:"frxGBPUSD",label:"GBP / USD",flag:"🇬🇧🇺🇸"},
- {symbol:"frxUSDJPY",label:"USD / JPY",flag:"🇺🇸🇯🇵"},
- {symbol:"frxAUDUSD",label:"AUD / USD",flag:"🇦🇺🇺🇸"},
- {symbol:"frxUSDCAD",label:"USD / CAD",flag:"🇺🇸🇨🇦"},
- {symbol:"frxUSDCHF",label:"USD / CHF",flag:"🇺🇸🇨🇭"},
- {symbol:"frxNZDUSD",label:"NZD / USD",flag:"🇳🇿🇺🇸"},
- {symbol:"frxEURJPY",label:"EUR / JPY",flag:"🇪🇺🇯🇵"},
- {symbol:"frxGBPJPY",label:"GBP / JPY",flag:"🇬🇧🇯🇵"},
- {symbol:"frxXAUUSD",label:"XAU / USD",flag:"🥇🇺🇸"}
+ {symbol:"frxEURUSD",label:"EUR / USD"},
+ {symbol:"frxGBPUSD",label:"GBP / USD"},
+ {symbol:"frxUSDJPY",label:"USD / JPY"},
+ {symbol:"frxAUDUSD",label:"AUD / USD"},
+ {symbol:"frxUSDCAD",label:"USD / CAD"},
+ {symbol:"frxUSDCHF",label:"USD / CHF"},
+ {symbol:"frxNZDUSD",label:"NZD / USD"},
+ {symbol:"frxEURJPY",label:"EUR / JPY"},
+ {symbol:"frxGBPJPY",label:"GBP / JPY"},
+ {symbol:"frxEURGBP",label:"EUR / GBP"},
+ {symbol:"frxEURAUD",label:"EUR / AUD"},
+ {symbol:"frxEURNZD",label:"EUR / NZD"},
+ {symbol:"frxEURCAD",label:"EUR / CAD"},
+ {symbol:"frxEURCHF",label:"EUR / CHF"},
+ {symbol:"frxGBPAUD",label:"GBP / AUD"},
+ {symbol:"frxGBPCAD",label:"GBP / CAD"},
+ {symbol:"frxGBPCHF",label:"GBP / CHF"},
+ {symbol:"frxGBPNZD",label:"GBP / NZD"},
+ {symbol:"frxAUDJPY",label:"AUD / JPY"},
+ {symbol:"frxCADJPY",label:"CAD / JPY"},
+ {symbol:"frxCHFJPY",label:"CHF / JPY"},
+ {symbol:"frxNZDJPY",label:"NZD / JPY"},
+ {symbol:"frxAUDCAD",label:"AUD / CAD"},
+ {symbol:"frxAUDCHF",label:"AUD / CHF"},
+ {symbol:"frxAUDNZD",label:"AUD / NZD"},
+ {symbol:"frxCADCHF",label:"CAD / CHF"},
+ {symbol:"frxNZDCAD",label:"NZD / CAD"},
+ {symbol:"frxNZDCHF",label:"NZD / CHF"},
+ {symbol:"frxXAUUSD",label:"XAU / USD"}
 ];
-const binaryPairs=[
- {symbol:"frxEURUSD",label:"EUR / USD",flag:"🇪🇺🇺🇸"},
- {symbol:"frxGBPUSD",label:"GBP / USD",flag:"🇬🇧🇺🇸"},
- {symbol:"frxUSDJPY",label:"USD / JPY",flag:"🇺🇸🇯🇵"},
- {symbol:"frxAUDUSD",label:"AUD / USD",flag:"🇦🇺🇺🇸"},
- {symbol:"frxUSDCHF",label:"USD / CHF",flag:"🇺🇸🇨🇭"},
- {symbol:"frxUSDCAD",label:"USD / CAD",flag:"🇺🇸🇨🇦"},
- {symbol:"frxEURJPY",label:"EUR / JPY",flag:"🇪🇺🇯🇵"},
- {symbol:"frxGBPJPY",label:"GBP / JPY",flag:"🇬🇧🇯🇵"},
- {symbol:"frxNZDUSD",label:"NZD / USD",flag:"🇳🇿🇺🇸"},
- {symbol:"frxXAUUSD",label:"XAU / USD",flag:"🥇🇺🇸"}
-];
+const binaryPairs=pairs.slice();
 let selected=pairs[0], selectedBinary=binaryPairs[0], marketMap={}, chartCandles=[], member=false, signed=false, history=[], selectedMarketType="forex", selectedCryptoSymbol="BTCUSDT";
 const referralFromUrl=new URLSearchParams(window.location.search).get("ref");if(referralFromUrl&&/^[A-Z0-9]{5,32}$/i.test(referralFromUrl))sessionStorage.setItem("quantum_referral_code",referralFromUrl.toUpperCase());
 const safe=(s)=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -50,7 +58,7 @@ function warmBinaryCandleCache(){
   }
  })();
 }
-function renderPairList(){ $("pair-list").innerHTML=binaryPairs.map(p=>'<button class="pair-item '+(p.symbol===selectedBinary.symbol?'active':'')+'" data-pair="'+p.symbol+'"><span class="flag">'+p.flag+'</span><span><b>'+p.label+'</b><small>Binary Options · Forex</small></span><span class="pair-price">'+(marketMap[p.symbol]?.price?money(marketMap[p.symbol].price):"—")+'</span></button>').join("");document.querySelectorAll("[data-pair]").forEach(b=>b.addEventListener("click",()=>{selectedBinary=binaryPairs.find(p=>p.symbol===b.dataset.pair);setSelected(pairs.find(p=>p.symbol===b.dataset.pair));$("signal-pair-title").textContent=selectedBinary.label;renderPairList()}))}
+function renderPairList(){ $("pair-list").innerHTML=binaryPairs.map(p=>'<button class="pair-item '+(p.symbol===selectedBinary.symbol?'active':'')+'" data-pair="'+p.symbol+'"><b>'+p.label+'</b></button>').join("");document.querySelectorAll("[data-pair]").forEach(b=>b.addEventListener("click",()=>{selectedBinary=binaryPairs.find(p=>p.symbol===b.dataset.pair);setSelected(pairs.find(p=>p.symbol===b.dataset.pair));$("signal-pair-title").textContent=selectedBinary.label;renderPairList()}))}
 function renderTicker(){let items=pairs.map(p=>'<span>'+p.flag+' '+p.label+' <b>'+(marketMap[p.symbol]?.price?money(marketMap[p.symbol].price):"CONNECT CTRADER")+'</b></span>');items.push('<span>₿ BTC / USDT <b>PUBLIC CRYPTO DATA</b></span>');$("ticker").innerHTML=items.concat(items).join("");}
 function renderForexWatchlist(){
  const root=$("forex-watchlist");if(!root)return;
@@ -274,7 +282,7 @@ $("checkout-button").addEventListener("click",async()=>{let b=$("checkout-button
 $("copy-address").addEventListener("click",async()=>{try{await navigator.clipboard.writeText($("pay-address").textContent);toast("Address copied")}catch{toast("Select and copy the address")}});
 async function generateSignal(pair,container,detail){
  if(!signed||!member){nav("account");toast("Sign in and activate the $49 membership first");return}
- container.className="signal-result idle";container.innerHTML="<div class='signal-arrow'>⌁</div><b>ANALYSING BINARY OPTIONS…</b><small>Fetching IC Markets cTrader demo reference candles (not Pocket Option OTC)</small>";
+ container.className="signal-result idle";container.innerHTML="<div class='signal-arrow'>⌁</div><b>ANALYSING BINARY OPTIONS…</b><small>Checking available reference price data</small>";
  try{
   const tf=$("signal-timeframe").value;const r=await fetch("/api/signals/forex/"+encodeURIComponent(pair.symbol)+"?timeframe="+tf);const d=await r.json();if(!r.ok)throw Error(d.detail||"Signal unavailable");
   const dir=d.direction||"WAIT";container.className="signal-result "+(dir==="CALL"?"call":dir==="PUT"?"put":"idle");
@@ -283,7 +291,7 @@ async function generateSignal(pair,container,detail){
   if(container===$("signal-result"))$("signal-feed").textContent="BINARY OPTIONS · FRESH";
   $("floating-result").textContent="BINARY OPTIONS · "+pair.label+" · "+dir+" · "+tf;
   await loadSignalHistory();
- }catch(e){container.className="signal-result idle";container.innerHTML="<b>NO SIGNAL</b><small>"+safe(e.message)+"</small>";}
+ }catch(e){container.className="signal-result idle";const message=/cTrader|IC Markets|connect.*account/i.test(e.message)?"Reference price feed unavailable. Pocket Option OTC prices are not connected yet.":"Signal unavailable: "+e.message;container.innerHTML="<b>NO SIGNAL</b><small>"+safe(message)+"</small>";}
 }
 function renderHistory(signals,stats){
  const list=$("signal-history");if(!list)return;
