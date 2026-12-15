@@ -257,31 +257,35 @@ def test_auth_config_reports_registration_enabled(monkeypatch):
 
 
 def test_independent_forex_markets_endpoint(monkeypatch):
+    from app import forex_market_data
+    async def fake_overview():
+        return [{"symbol": "frxEURUSD", "display_name": "EUR/USD", "price": 1.1, "is_suspended": False}]
+    monkeypatch.setattr(forex_market_data, "get_market_overview", fake_overview)
     response = client.get("/api/market-data/forex/markets")
     assert response.status_code == 200
     body = response.json()
-    assert "cTrader demo" in body["source"]
+    assert "PUBLIC SPOT-FX REFERENCE" in body["source"]
     assert body["markets"][0]["symbol"] == "frxEURUSD"
-    assert body["markets"][0]["price"] is None
+    assert body["markets"][0]["price"] == 1.1
 
 
 def test_independent_forex_candles_endpoint(monkeypatch):
-    async def fake_candles(customer_id, symbol, timeframe, count):
-        assert (customer_id, symbol, timeframe, count) == ("paid-customer", "frxEURUSD", "15m", 40)
-        return {"candles": [{"time": i, "open": 1.1, "high": 1.2, "low": 1.0, "close": 1.15} for i in range(40)]}
-    monkeypatch.setattr(main, "get_ctrader_demo_candles", fake_candles)
-    monkeypatch.setattr(main, "require_paid_customer", lambda request: {"id": "paid-customer"})
+    async def fake_candles(symbol, granularity, count):
+        assert (symbol, granularity, count) == ("frxEURUSD", 900, 40)
+        return [{"time": i, "open": 1.1, "high": 1.2, "low": 1.0, "close": 1.15} for i in range(40)]
+    monkeypatch.setattr(main, "get_forex_reference_candles", fake_candles)
     response = client.get("/api/market-data/forex/candles/frxEURUSD?granularity=900&count=40")
     assert response.status_code == 200
     assert response.json()["candles"][0]["close"] == 1.15
     assert response.json()["execution_enabled"] is False
+    assert "PUBLIC SPOT-FX REFERENCE" in response.json()["source"]
 
 
 def test_independent_forex_signal_endpoint_is_indicator_only(monkeypatch):
-    async def fake_candles(customer_id, symbol, timeframe, count):
-        assert (customer_id, symbol, timeframe, count) == ("paid-customer", "frxEURUSD", "15m", 100)
-        return {"candles": [{"open": 1.1, "high": 1.2, "low": 1.0, "close": 1.15}] * 60}
-    monkeypatch.setattr(main, "get_ctrader_demo_candles", fake_candles)
+    async def fake_candles(symbol, granularity, count):
+        assert (symbol, granularity, count) == ("frxEURUSD", 900, 100)
+        return [{"open": 1.1, "high": 1.2, "low": 1.0, "close": 1.15}] * 60
+    monkeypatch.setattr(main, "get_forex_reference_candles", fake_candles)
     monkeypatch.setattr(main, "require_paid_customer", lambda request: {"id": "paid-customer"})
     monkeypatch.setattr(main, "record_signal", lambda *args: "test-signal-id")
     response = client.get("/api/signals/forex/frxEURUSD?timeframe=15m")
@@ -289,8 +293,8 @@ def test_independent_forex_signal_endpoint_is_indicator_only(monkeypatch):
     body = response.json()
     assert body["symbol"] == "frxEURUSD"
     assert body["market_type"] == "binary_options"
-    assert "cTrader demo" in body["source"]
-    assert "not Pocket Option OTC" in body["source"]
+    assert "PUBLIC SPOT-FX REFERENCE" in body["source"]
+    assert "NOT POCKET OPTION OTC" in body["source"]
     assert body["execution_enabled"] is False
     assert body["direction"] in {"CALL", "PUT", "WAIT"}
 
