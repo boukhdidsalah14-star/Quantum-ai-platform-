@@ -35,8 +35,8 @@ document.querySelectorAll("[data-nav]").forEach(b=>b.addEventListener("click",()
 document.querySelectorAll("[data-goto]").forEach(b=>b.addEventListener("click",()=>nav(b.dataset.goto)));
 $("top-signin").addEventListener("click",()=>nav("account"));$("top-account").addEventListener("click",()=>nav("account"));
 function setSelected(p){selected=p;selectedMarketType="forex";$("home-pair").value=p.symbol;$("chart-title").textContent=p.label;if(binaryPairs.some(x=>x.symbol===p.symbol)){selectedBinary=p;$("signal-pair-title").textContent=p.label;renderPairList()}renderForexWatchlist();loadChart()}
-// Warm the server-side public candle cache in the background so the first
-// signal click usually analyzes already-fetched candles instead of waiting on Yahoo.
+// Warm the server-side candle cache in the background. The API prefers configured
+// Pocket Option OTC candles and transparently labels its public spot-FX fallback.
 let binaryCacheWarmStarted=false;
 function warmBinaryCandleCache(){
  if(binaryCacheWarmStarted)return;
@@ -284,12 +284,12 @@ $("checkout-button").addEventListener("click",async()=>{let b=$("checkout-button
 $("copy-address").addEventListener("click",async()=>{try{await navigator.clipboard.writeText($("pay-address").textContent);toast("Address copied")}catch{toast("Select and copy the address")}});
 async function generateSignal(pair,container,detail){
  if(!signed||!member){nav("account");toast("Sign in and activate the $49 membership first");return}
- container.className="signal-result idle";container.innerHTML="<div class='signal-arrow'>⌁</div><b>ANALYSING BINARY OPTIONS…</b><small>Fetching completed Forex candles · Yahoo Finance public feed</small>";
+ container.className="signal-result idle";container.innerHTML="<div class='signal-arrow'>⌁</div><b>ANALYSING BINARY OPTIONS…</b><small>Checking Pocket Option OTC candles (public Forex fallback if unavailable)</small>";
  try{
   const tf=$("signal-timeframe").value;const r=await fetch("/api/signals/forex/"+encodeURIComponent(pair.symbol)+"?timeframe="+tf);const d=await r.json();if(!r.ok)throw Error(d.detail||"Signal unavailable");
   const dir=d.direction||"WAIT";container.className="signal-result "+(dir==="CALL"?"call":dir==="PUT"?"put":"idle");
   container.innerHTML="<div class='signal-arrow'>"+(dir==="CALL"?"↗":dir==="PUT"?"↘":"Ⅱ")+"</div><b>"+dir+"</b><small>"+safe(pair.label)+" · "+safe(tf)+" · "+safe(d.signal_strength||"low")+" confidence</small>";
-  detail.hidden=false;detail.innerHTML="<b>BINARY OPTIONS · Analysis details</b><br>Trend: "+safe(d.trend)+" · RSI(14): "+safe(d.rsi_14)+" · Score: "+safe(d.score)+"<br>Reference close: "+safe(d.last_close)+"<br>"+(d.reasons||[]).map(safe).join(" · ")+"<br><small>Data: Yahoo Finance public Forex feed · Indicator analysis only. Not connected to Pocket Option and does not place trades or guarantee outcomes.</small>";
+  detail.hidden=false;detail.innerHTML="<b>BINARY OPTIONS · Analysis details</b><br>Trend: "+safe(d.trend)+" · RSI(14): "+safe(d.rsi_14)+" · Score: "+safe(d.score)+"<br>Reference close: "+safe(d.last_close)+"<br>"+(d.reasons||[]).map(safe).join(" · ")+"<br><small>Data source: "+safe(d.source||"Provider not reported")+" · Indicator analysis only. Pocket Option account authorization and order execution are not connected; no trades are placed and outcomes are not guaranteed.</small>";
   if(container===$("signal-result"))$("signal-feed").textContent="BINARY OPTIONS · FRESH";
   $("floating-result").textContent="BINARY OPTIONS · "+pair.label+" · "+dir+" · "+tf;
   await loadSignalHistory();
