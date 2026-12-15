@@ -1352,19 +1352,19 @@ async def forex_feed_diagnostic():
                         "provider_http_status": venues_status,
                         "message": "OTCharts rejected the key or venue-access lookup"}
             venues = venues_response.json().get("venues", [])
-            iq_access = next((bool(v.get("open")) for v in venues if v.get("id") == "iq"), False)
-            if not iq_access:
+            pocket_option_access = next((bool(v.get("open")) for v in venues if v.get("id") == "otc"), False)
+            if not pocket_option_access:
                 return {"ok": False, "key_configured": True, "stage": "book_access",
-                        "provider_http_status": venues_status, "iq_access": False,
+                        "provider_http_status": venues_status, "pocket_option_access": False,
                         "message": "This OTCharts key does not currently have the Pocket Option book enabled"}
             candles_response = await client.get(
                 "https://otcharts.com/v1/candles",
-                params={"venue": "iq", "symbol": "EURUSD-OTC", "tf": 60, "limit": 2},
+                params={"venue": "otc", "symbol": "EURUSD_otc", "tf": 60, "limit": 2},
                 headers=headers,
             )
             if candles_response.is_error:
                 return {"ok": False, "key_configured": True, "stage": "candles",
-                        "iq_access": True, "provider_http_status": candles_response.status_code,
+                        "pocket_option_access": True, "provider_http_status": candles_response.status_code,
                         "message": "Pocket Option book is enabled but its EURUSD-OTC candle request was refused"}
             rows = candles_response.json().get("candles", [])
             valid = isinstance(rows, list) and len(rows) >= 2 and all(
@@ -1372,7 +1372,7 @@ async def forex_feed_diagnostic():
                 for row in rows
             )
             return {"ok": bool(valid), "key_configured": True, "stage": "complete" if valid else "schema",
-                    "iq_access": True, "provider_http_status": candles_response.status_code,
+                    "pocket_option_access": True, "provider_http_status": candles_response.status_code,
                     "candle_count": len(rows) if isinstance(rows, list) else 0,
                     "message": "Pocket Option candles are reachable" if valid else "Provider response did not contain valid candle rows"}
         except (httpx.HTTPError, ValueError, TypeError):
@@ -1396,24 +1396,24 @@ async def forex_signal(symbol: str, request: Request, timeframe: str = Query(def
         # dead-end with "no candles" solely because OTCharts is absent.
         if otcharts_configured():
             try:
-                raw_candles = await get_iq_candles(symbol, intervals[timeframe], 100)
-                candles = get_completed_iq_candles(raw_candles)
+                raw_candles = await get_pocket_candles(symbol, intervals[timeframe], 100)
+                candles = get_completed_pocket_candles(raw_candles)
                 source = "OTCharts Pocket Option venue candles"
             except httpx.HTTPError as iq_feed_error:
                 # A configured key can still be expired, rate-limited, or lack
-                # IQ venue access. Fall back to real public spot-FX candles rather
+                # Pocket Option OTC venue access. Fall back to real public spot-FX candles rather
                 # than returning a dead-end error; label the proxy transparently.
                 logger.warning(
-                    "IQ venue candle provider unavailable (%s); using public spot-FX proxy",
+                    "Pocket Option OTC candle provider unavailable (%s); using public spot-FX proxy",
                     type(iq_feed_error).__name__,
                 )
                 raw_candles = await get_forex_candles(symbol, intervals[timeframe], 100)
                 candles = get_completed_forex_candles(raw_candles)
-                source = "Yahoo Finance spot-FX proxy (not IQ OTC feed)"
+                source = "Yahoo Finance spot-FX proxy (not Pocket Option OTC feed)"
         else:
             raw_candles = await get_forex_candles(symbol, intervals[timeframe], 100)
             candles = get_completed_forex_candles(raw_candles)
-            source = "Yahoo Finance spot-FX proxy (not IQ OTC feed)"
+            source = "Yahoo Finance spot-FX proxy (not Pocket Option OTC feed)"
         result = analyze_candles(candles, timeframe)
         result.update({"symbol": symbol, "category": "forex", "market_type": "binary_options",
                        "source": source, "execution_enabled": False})
