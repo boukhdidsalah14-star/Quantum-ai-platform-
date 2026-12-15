@@ -1365,7 +1365,7 @@ async def forex_feed_diagnostic():
             if candles_response.is_error:
                 return {"ok": False, "key_configured": True, "stage": "candles",
                         "pocket_option_access": True, "provider_http_status": candles_response.status_code,
-                        "message": "Pocket Option book is enabled but its EURUSD-OTC candle request was refused"}
+                        "message": "Pocket Option book is enabled but its EURUSD_otc candle request was refused"}
             rows = candles_response.json().get("candles", [])
             valid = isinstance(rows, list) and len(rows) >= 2 and all(
                 isinstance(row, dict) and all(k in row for k in ("time", "open", "high", "low", "close"))
@@ -1399,13 +1399,13 @@ async def forex_signal(symbol: str, request: Request, timeframe: str = Query(def
                 raw_candles = await get_pocket_candles(symbol, intervals[timeframe], 100)
                 candles = get_completed_pocket_candles(raw_candles)
                 source = "OTCharts Pocket Option venue candles"
-            except httpx.HTTPError as iq_feed_error:
+            except httpx.HTTPError as pocket_feed_error:
                 # A configured key can still be expired, rate-limited, or lack
                 # Pocket Option OTC venue access. Fall back to real public spot-FX candles rather
                 # than returning a dead-end error; label the proxy transparently.
                 logger.warning(
                     "Pocket Option OTC candle provider unavailable (%s); using public spot-FX proxy",
-                    type(iq_feed_error).__name__,
+                    type(pocket_feed_error).__name__,
                 )
                 raw_candles = await get_forex_candles(symbol, intervals[timeframe], 100)
                 candles = get_completed_forex_candles(raw_candles)
