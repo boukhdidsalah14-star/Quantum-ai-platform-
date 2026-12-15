@@ -8,6 +8,17 @@ from telegram.ext import Application, CommandHandler, ContextTypes, MessageHandl
 
 from app.crypto_market_data import ALLOWED_SYMBOLS, get_candles as get_crypto_candles, get_market_overview as get_crypto_markets
 from app.market_universe import FOREX_PAIRS
+
+FOREX_SYMBOLS = {item["symbol"] for item in FOREX_PAIRS}
+
+
+def _forex_symbol(value: str) -> str:
+    value = value.strip().upper()
+    key = "frx" + (value[3:] if value.startswith("FRX") else value)
+    if key not in FOREX_SYMBOLS:
+        raise ValueError("Unsupported Forex symbol")
+    return key
+
 from app.signals import analyze_candles
 from app.backtest import backtest_candles
 
