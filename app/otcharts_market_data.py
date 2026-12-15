@@ -1,4 +1,4 @@
-"""Read-only OTCharts IQ Option candle adapter for QUANTUM AI."""
+"""Read-only OTCharts Pocket Option candle adapter for QUANTUM AI."""
 from __future__ import annotations
 
 import asyncio
@@ -9,18 +9,18 @@ from typing import Any
 import httpx
 
 BASE_URL = "https://otcharts.com/v1/candles"
-VENUE = "iq"
+VENUE = "otc"
 SYMBOLS = {
-    "frxEURUSD": "EURUSD-OTC",
-    "frxGBPUSD": "GBPUSD-OTC",
-    "frxUSDJPY": "USDJPY-OTC",
-    "frxAUDUSD": "AUDUSD-OTC",
-    "frxUSDCAD": "USDCAD-OTC",
-    "frxUSDCHF": "USDCHF-OTC",
-    "frxNZDUSD": "NZDUSD-OTC",
-    "frxEURJPY": "EURJPY-OTC",
-    "frxGBPJPY": "GBPJPY-OTC",
-    "frxXAUUSD": "XAUUSD-OTC",
+    "frxEURUSD": "EURUSD_otc",
+    "frxGBPUSD": "GBPUSD_otc",
+    "frxUSDJPY": "USDJPY_otc",
+    "frxAUDUSD": "AUDUSD_otc",
+    "frxUSDCAD": "USDCAD_otc",
+    "frxUSDCHF": "USDCHF_otc",
+    "frxNZDUSD": "NZDUSD_otc",
+    "frxEURJPY": "EURJPY_otc",
+    "frxGBPJPY": "GBPJPY_otc",
+    "frxXAUUSD": "XAUUSD_otc",
 }
 TIMEFRAMES = {60: 60, 300: 300, 900: 900, 1800: 1800,
                3600: 3600, 14400: 14400, 86400: 86400}
@@ -43,7 +43,7 @@ async def _fetch(symbol: str, tf: int) -> list[dict[str, Any]]:
         )
     ot_symbol = SYMBOLS.get(symbol)
     if not ot_symbol:
-        raise ValueError("Unsupported IQ Option Forex symbol")
+        raise ValueError("Unsupported Pocket Option Forex symbol")
     async with httpx.AsyncClient(timeout=httpx.Timeout(12.0, connect=5.0)) as client:
         response = await client.get(
             BASE_URL,
@@ -71,7 +71,7 @@ async def _fetch(symbol: str, tf: int) -> list[dict[str, Any]]:
 
 async def get_candles(symbol: str, granularity: int = 900, count: int = 100) -> list[dict[str, Any]]:
     if granularity not in TIMEFRAMES:
-        raise ValueError("Unsupported OTCharts IQ timeframe")
+        raise ValueError("Unsupported OTCharts Pocket Option timeframe")
     key = (symbol, granularity)
     cached = _CACHE.get(key)
     if cached and time.monotonic() - cached[0] < _CACHE_TTL_SECONDS:
@@ -107,5 +107,5 @@ async def get_market_overview() -> list[dict[str, Any]]:
         last = cached[1][-1] if cached and cached[1] else {}
         result.append({"symbol": symbol, "display_name": label,
                       "price": last.get("close"), "is_suspended": not bool(last),
-                      "data_source": "OTCharts IQ Option"})
+                      "data_source": "OTCharts Pocket Option"})
     return result
