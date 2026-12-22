@@ -32,7 +32,9 @@ const submit=async message=>{
 };
 form.addEventListener("submit",event=>{event.preventDefault();const value=input.value;input.value="";submit(value);});
 document.querySelectorAll("[data-assistant-prompt]").forEach(button=>button.addEventListener("click",()=>submit(button.dataset.assistantPrompt)));
-const speakToggle=$("assistant-speak-toggle");\nif(speakToggle){if(!("speechSynthesis" in window&&"SpeechSynthesisUtterance" in window)){speakToggle.disabled=true;speakToggle.title="Spoken responses are not supported in this browser";}else{speakToggle.addEventListener("click",()=>{voiceOutput=!voiceOutput;speakToggle.textContent=voiceOutput?"🔊 VOICE ON":"🔊 VOICE OFF";if(!voiceOutput)window.speechSynthesis.cancel();});}}\nconst voice=$("assistant-voice");
+const speakToggle=$("assistant-speak-toggle");
+if(speakToggle){if(!("speechSynthesis" in window&&"SpeechSynthesisUtterance" in window)){speakToggle.disabled=true;speakToggle.title="Spoken responses are not supported in this browser";}else{speakToggle.addEventListener("click",()=>{voiceOutput=!voiceOutput;speakToggle.textContent=voiceOutput?"🔊 VOICE ON":"🔊 VOICE OFF";if(!voiceOutput)window.speechSynthesis.cancel();});}}
+const voice=$("assistant-voice");
 if(voice){
  const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
  if(!SpeechRecognition){voice.disabled=true;voice.title="Voice input is not supported in this browser";}
