@@ -27,7 +27,11 @@ The approved app appearance and bottom navigation are preserved. The supported p
 
 Crypto symbols include BTCUSDT, ETHUSDT, BNBUSDT, XRPUSDT, SOLUSDT, TRXUSDT, DOGEUSDT, ADAUSDT, BCHUSDT and LINKUSDT. USDT is a display quote unit, not an exchange connection.
 
-## QUANTUM CORE assistant\n\nThe dedicated AI assistant explains the app's verified features and service configuration. It supports Groq, Gemini, or OpenAI through a server-side API key. See [AI assistant setup](docs/AI_ASSISTANT_SETUP.md). Chat requires a signed-in customer session; the assistant does not place trades or access private broker records.\n\n## Telegram commands
+## QUANTUM CORE assistant
+
+The dedicated AI assistant explains the app's verified features and service configuration. It supports Groq, Gemini, or OpenAI through a server-side API key. See [AI assistant setup](docs/AI_ASSISTANT_SETUP.md). Chat requires a signed-in customer session; the assistant does not place trades or access private broker records.
+
+## Telegram commands
 
 - `/start` — open the QUANTUM AI workspace.
 - `/help` — list available commands.
