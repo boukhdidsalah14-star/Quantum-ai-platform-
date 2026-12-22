@@ -7,6 +7,7 @@ import os
 from urllib.parse import urlsplit
 import httpx
 from dotenv import load_dotenv
+load_dotenv()
 from fastapi import FastAPI, Header, HTTPException, Query, Request, Response
 from fastapi.responses import FileResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
@@ -46,7 +47,6 @@ from app.referrals import init_db as init_referral_db, attach_signup as attach_r
 from app.assistant import router as assistant_router
 
 
-load_dotenv()
 
 ROOT = Path(__file__).resolve().parent.parent
 logger = logging.getLogger(__name__)
