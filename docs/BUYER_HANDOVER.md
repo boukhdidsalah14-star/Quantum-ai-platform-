@@ -43,8 +43,10 @@ production operation has been activated.
    billing, branch protections, and deployment credentials.
 2. Transfer or recreate the Render service under the buyer's Render account.
 3. Configure a buyer-owned persistent PostgreSQL database and verify backup/restore.
-4. Configure required secrets in Render's private environment settings. Do not commit
-   secrets to the repository or include them in an APK.
+4. Configure required secrets in Render's private environment settings, including the
+   buyer-owned QUANTUM_ADMIN_EMAIL, RESEND_API_KEY, QUANTUM_EMAIL_FROM and
+   QUANTUM_ADMIN_OTP_SECRET values. Do not commit secrets to the repository or include
+   them in an APK.
 5. Create a buyer-owned AI provider account and set QUANTUM_AI_PROVIDER,
    QUANTUM_AI_API_KEY, and optionally QUANTUM_AI_MODEL. See
    AI_ASSISTANT_SETUP.md.
