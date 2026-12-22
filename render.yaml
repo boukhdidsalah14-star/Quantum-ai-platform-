@@ -30,6 +30,14 @@ services:
       - key: QUANTUM_ADMIN_API_KEY
         generateValue: true
         sync: false
+      - key: QUANTUM_ADMIN_EMAIL
+        sync: false
+      - key: RESEND_API_KEY
+        sync: false
+      - key: QUANTUM_EMAIL_FROM
+        sync: false
+      - key: QUANTUM_ADMIN_OTP_SECRET
+        sync: false
       - key: NOWPAYMENTS_API_KEY
         sync: false
       - key: NOWPAYMENTS_IPN_SECRET
