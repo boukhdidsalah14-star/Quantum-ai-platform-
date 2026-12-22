@@ -254,7 +254,7 @@ def test_auth_config_reports_registration_enabled(monkeypatch):
     response = client.get("/api/auth/config")
     assert response.status_code == 200
     assert response.json()["registration_enabled"] is True
-    assert response.json()["admin_email"] == "smartgoomaps@gmail.com"
+    assert response.json()["admin_email"] == "buyer@example.com"
 
 
 
