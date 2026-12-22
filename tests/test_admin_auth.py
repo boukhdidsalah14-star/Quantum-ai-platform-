@@ -53,6 +53,7 @@ def test_owner_email_code_grants_one_time_lifetime_admin(monkeypatch, tmp_path):
 def test_owner_email_code_is_not_sent_without_provider_settings(monkeypatch, tmp_path):
     monkeypatch.setenv("QUANTUM_DB_PATH", str(tmp_path / "admin-no-mail.sqlite3"))
     monkeypatch.setenv("QUANTUM_ADMIN_EMAIL", "buyer@example.com")
+    monkeypatch.setattr("app.admin_auth.OWNER_EMAIL", "buyer@example.com")
     monkeypatch.delenv("RESEND_API_KEY", raising=False)
     monkeypatch.delenv("QUANTUM_EMAIL_FROM", raising=False)
     monkeypatch.delenv("QUANTUM_ADMIN_OTP_SECRET", raising=False)
