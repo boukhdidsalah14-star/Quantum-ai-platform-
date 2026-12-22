@@ -7,6 +7,7 @@ import os
 from urllib.parse import urlsplit
 import httpx
 from dotenv import load_dotenv
+load_dotenv()
 from fastapi import FastAPI, Header, HTTPException, Query, Request, Response
 from fastapi.responses import FileResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
@@ -43,9 +44,9 @@ from app.subscriptions import (
     pending_order_for_customer, update_payment_status,
 )
 from app.referrals import init_db as init_referral_db, attach_signup as attach_referral_signup, dashboard as referral_dashboard, record_paid_order as record_referral_paid_order
+from app.assistant import router as assistant_router
 
 
-load_dotenv()
 
 ROOT = Path(__file__).resolve().parent.parent
 logger = logging.getLogger(__name__)
@@ -263,6 +264,7 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="QUANTUM AI", version="0.5.0", description="Mobile trading workspace with customer identity foundation", lifespan=lifespan)
 app.mount("/static", StaticFiles(directory=ROOT / "static"), name="static")
+app.include_router(assistant_router)
 
 class SignalResultRequest(BaseModel):
     result: str = Field(pattern="^(WIN|LOSS|DRAW)$")

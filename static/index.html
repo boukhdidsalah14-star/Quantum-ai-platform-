@@ -4,6 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#020b1b"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="QUANTUM AI"><link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/static/quantum-icon.svg" type="image/svg+xml"><title>QUANTUM AI — Trading Terminal</title>
 <link rel="stylesheet" href="/static/styles.css?v=20261121-compact-ad">
+<link rel="stylesheet" href="/static/assistant.css?v=20261222-assistant">
 <style>
 /* Fifth page: partner/platform directory */
 .platform-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:16px 0 24px}.platform-card{display:grid;grid-template-columns:58px minmax(0,1fr);gap:12px;align-items:center;padding:16px;background:linear-gradient(145deg,#0a1d36,#061326);border:1px solid #16466e;border-radius:15px;box-shadow:0 8px 22px #00142b66}.platform-mark{width:54px;height:54px;border-radius:15px;display:grid;place-items:center;font-weight:900;font-size:16px;letter-spacing:-1px;color:#fff;background:linear-gradient(145deg,#1768a6,#092c53);border:1px solid #2d8dca}.platform-mark img{width:34px;height:34px;object-fit:contain;border-radius:8px;background:#fff;padding:4px}.platform-mark.pocket{background:linear-gradient(145deg,#e8b73c,#96651b)}.platform-copy{min-width:0}.platform-copy h3{font-size:14px;margin:0 0 4px;color:#e7f5ff}.platform-copy p{font-size:10px;line-height:1.45;color:#9bb5cf;margin:0}.platform-link{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;text-decoration:none!important;background:#0876ba;color:#fff!important;padding:11px 13px;border-radius:9px;font-size:10px;font-weight:900;letter-spacing:.7px}.platform-link:active{transform:scale(.99)}.platform-note{font-size:10px;line-height:1.55;color:#9bb5cf;padding:12px;border:1px solid #254765;border-radius:10px;background:#07172a}.platform-category{margin:22px 0 8px;color:#58c9ff;font-size:10px;letter-spacing:1.5px;font-weight:900}.bottom-nav{grid-template-columns:repeat(6,minmax(0,1fr))}.bottom-nav button{font-size:7px;letter-spacing:.5px}.bottom-nav button span{font-size:19px}@media(max-width:480px){.platform-grid{gap:8px}.platform-card{grid-template-columns:43px minmax(0,1fr);gap:8px;padding:11px}.platform-mark{width:41px;height:41px;border-radius:12px;font-size:13px}.platform-mark img{width:27px;height:27px}.platform-copy h3{font-size:12px}.platform-copy p{font-size:9px}.platform-link{font-size:9px;padding:10px}}
@@ -319,6 +320,22 @@
   </section>
   <section class="panel support-panel"><div class="section-title"><h2>Support</h2><span class="live-badge">HELP DESK</span></div><p>Need help with your account, payment or connection?</p><a href="mailto:supportveloxlabs@gmail.com">supportveloxlabs@gmail.com</a><div class="support-links"><a href="https://github.com/boukhdidsalah14-star/Quantum-ai-platform-/releases" target="_blank" rel="noopener">Android releases ↗</a><a href="https://github.com/boukhdidsalah14-star/Quantum-ai-platform-" target="_blank" rel="noopener">Project status ↗</a></div></section>
  </section>
+ <section class="page" id="page-assistant" data-page="assistant">
+  <div class="page-heading"><span class="eyebrow">QUANTUM INTELLIGENCE · PERSONAL AI</span><h1>AI <i>Assistant</i></h1><p>Ask how any QUANTUM AI feature works, check verified service availability, and get help navigating the terminal.</p></div>
+  <section class="assistant-shell panel">
+   <div class="assistant-topline"><div class="assistant-orb" aria-hidden="true"><span>Q</span><i></i></div><div><b>QUANTUM CORE</b><small id="assistant-provider-status">CHECKING AI CONNECTION…</small></div><span class="assistant-online-dot" id="assistant-online-dot"></span></div>
+   <div class="assistant-intro"><b>Your application co-pilot.</b><span>I can explain Signals, Auto Trading, cTrader, crypto markets, memberships, referrals and app settings. I only report capabilities verified by the server.</span></div>
+   <div class="assistant-quick-prompts" aria-label="Suggested questions">
+    <button type="button" data-assistant-prompt="Explain all the main features of Quantum AI.">App tour</button>
+    <button type="button" data-assistant-prompt="What is the current status of the trading features?">Feature status</button>
+    <button type="button" data-assistant-prompt="Explain how Signals work and what their limitations are.">Signals help</button>
+    <button type="button" data-assistant-prompt="How do I connect my IC Markets cTrader demo account?">Connect cTrader</button>
+   </div>
+   <div id="assistant-messages" class="assistant-messages" role="log" aria-live="polite" aria-label="Assistant conversation"><div class="assistant-message assistant-reply"><b>QUANTUM CORE</b><p>Hello. I'm your Quantum AI assistant. Ask me about any feature, how to use it, or its verified availability.</p></div></div>
+   <form id="assistant-form" class="assistant-compose"><textarea id="assistant-input" rows="2" maxlength="2000" placeholder="Ask Quantum AI anything…" aria-label="Message Quantum AI" required></textarea><div class="assistant-compose-actions"><button id="assistant-voice" type="button" class="outline-btn" aria-label="Voice input">🎙 INPUT</button><button id="assistant-speak-toggle" type="button" class="outline-btn" aria-label="Toggle spoken responses">🔊 VOICE OFF</button><span id="assistant-voice-note">AI responses are generated using the configured server provider.</span><button id="assistant-send" type="submit" class="solid-btn">SEND ↗</button></div></form>
+   <div class="assistant-disclaimer">Product support only. Market analysis is informational, not personalized financial advice. The assistant cannot place trades or change account settings.</div>
+  </section>
+ </section>
 </main>
 <div class="floating-launch"><button id="floating-open" aria-label="Open floating signal window">ϟ</button></div>
 <div id="floating-window" class="floating-window" hidden>
@@ -329,7 +346,7 @@
 <div id="toast" class="toast" role="status"></div>
 <div class="ad-footer" aria-label="Sponsored advertisement"><div class="ad-inner"><div id="quantum-aads-unit" class="aads-unit" aria-label="Sponsored advertisement"><iframe data-aa="2462787" src="https://acceptable.a-ads.com/2462787/?size=Adaptive" title="Advertisement" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe></div></div></div>
 <div id="quantum-aads-right" class="quantum-side-ad quantum-side-ad-right" aria-label="Sponsored advertisement"><iframe data-aa="2462787" src="https://acceptable.a-ads.com/2462787/?size=Adaptive" title="Sponsored advertisement" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe></div>
-<nav class="bottom-nav" aria-label="Main pages"><button class="active" data-nav="home"><span>⌂</span>HOME</button><button data-nav="signals"><span>ϟ</span>SIGNALS</button><button data-nav="automation"><span>▥</span>AUTO</button><button data-nav="platforms"><span>▣</span>PLATFORMS</button><button data-nav="referrals"><span>♧</span>INVITE</button><button data-nav="account"><span>◉</span>ACCOUNT</button></nav>
+<nav class="bottom-nav" aria-label="Main pages"><button class="active" data-nav="home"><span>⌂</span>HOME</button><button data-nav="signals"><span>ϟ</span>SIGNALS</button><button data-nav="automation"><span>▥</span>AUTO</button><button data-nav="platforms"><span>▣</span>PLATFORMS</button><button data-nav="assistant"><span>✧</span>AI</button><button data-nav="referrals"><span>♧</span>INVITE</button><button data-nav="account"><span>◉</span>ACCOUNT</button></nav>
 <script src="/static/ads.js?v=20261121-compact-ad"></script>
 <script>
 /* Early, capture-phase cTrader tap handler: works even if a later app script fails. */
@@ -366,5 +383,6 @@
 })();
 </script>
 <script src="/static/app.js?v=20261215-public-forex-feed-fix"></script>
+<script src="/static/assistant.js?v=20261222-assistant"></script>
 
 </body></html>

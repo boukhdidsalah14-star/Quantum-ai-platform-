@@ -10,7 +10,7 @@ import httpx
 
 from app.auth import _connect, _password_hash
 
-OWNER_EMAIL = os.getenv("QUANTUM_ADMIN_EMAIL", "smartgoomaps@gmail.com").strip().lower()
+OWNER_EMAIL = os.getenv("QUANTUM_ADMIN_EMAIL", "").strip().lower()
 CODE_TTL_SECONDS = 600
 RESEND_COOLDOWN_SECONDS = 60
 MAX_CODE_ATTEMPTS = 5
