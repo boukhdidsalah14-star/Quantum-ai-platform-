@@ -31,7 +31,7 @@ Crypto symbols include BTCUSDT, ETHUSDT, BNBUSDT, XRPUSDT, SOLUSDT, TRXUSDT, DOG
 
 The dedicated AI assistant explains the app's verified features and service configuration. It supports Groq, Gemini, or OpenAI through a server-side API key. See [AI assistant setup](docs/AI_ASSISTANT_SETUP.md). Chat requires a signed-in customer session; the assistant does not place trades or access private broker records.
 
-## Telegram commands
+For ownership transfer and commercial release requirements, see [Buyer handover](docs/BUYER_HANDOVER.md).\n\n## Telegram commands
 
 - `/start` — open the QUANTUM AI workspace.
 - `/help` — list available commands.
