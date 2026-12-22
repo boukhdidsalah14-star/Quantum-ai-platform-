@@ -10,7 +10,7 @@ from app.subscriptions import init_db as init_subscription_db, subscription_for_
 def test_owner_email_code_grants_one_time_lifetime_admin(monkeypatch, tmp_path):
     monkeypatch.setenv("ENVIRONMENT", "development")
     monkeypatch.setenv("QUANTUM_DB_PATH", str(tmp_path / "admin.sqlite3"))
-    monkeypatch.setenv("QUANTUM_ADMIN_EMAIL", "smartgoomaps@gmail.com")
+    monkeypatch.setenv("QUANTUM_ADMIN_EMAIL", "buyer@example.com")
     monkeypatch.setenv("QUANTUM_ADMIN_OTP_SECRET", "test-only-secret")
     monkeypatch.setenv("RESEND_API_KEY", "re_test")
     monkeypatch.setenv("QUANTUM_EMAIL_FROM", "QUANTUM AI <login@example.com>")
@@ -29,16 +29,16 @@ def test_owner_email_code_grants_one_time_lifetime_admin(monkeypatch, tmp_path):
     init_admin_auth_db()
     init_subscription_db()
 
-    send_owner_login_code("SMARTGOOMAPS@gmail.com")
+    send_owner_login_code("BUYER@example.com")
     match = re.search(r"\b(\d{6})\b", sent["text"])
     assert match
     code = match.group(1)
 
-    owner = verify_owner_login_code("smartgoomaps@gmail.com", code)
+    owner = verify_owner_login_code("buyer@example.com", code)
     assert owner is not None
     assert owner["role"] == "admin"
-    assert owner["email"] == "smartgoomaps@gmail.com"
-    assert authenticate_customer("smartgoomaps@gmail.com", "any-password") is None
+    assert owner["email"] == "buyer@example.com"
+    assert authenticate_customer("buyer@example.com", "any-password") is None
 
     access = subscription_for_customer(owner["id"])
     assert access["active"] is True
@@ -46,19 +46,19 @@ def test_owner_email_code_grants_one_time_lifetime_admin(monkeypatch, tmp_path):
     assert access["status"] == "lifetime"
 
     # A code is single-use.
-    assert verify_owner_login_code("smartgoomaps@gmail.com", code) is None
+    assert verify_owner_login_code("buyer@example.com", code) is None
 
 
 def test_owner_email_code_is_not_sent_without_provider_settings(monkeypatch, tmp_path):
     monkeypatch.setenv("QUANTUM_DB_PATH", str(tmp_path / "admin-no-mail.sqlite3"))
-    monkeypatch.setenv("QUANTUM_ADMIN_EMAIL", "smartgoomaps@gmail.com")
+    monkeypatch.setenv("QUANTUM_ADMIN_EMAIL", "buyer@example.com")
     monkeypatch.delenv("RESEND_API_KEY", raising=False)
     monkeypatch.delenv("QUANTUM_EMAIL_FROM", raising=False)
     monkeypatch.delenv("QUANTUM_ADMIN_OTP_SECRET", raising=False)
     init_auth_db()
     init_admin_auth_db()
     try:
-        send_owner_login_code("smartgoomaps@gmail.com")
+        send_owner_login_code("buyer@example.com")
     except RuntimeError as exc:
         assert "not configured" in str(exc)
     else:
