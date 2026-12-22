@@ -30,8 +30,6 @@ services:
       - key: QUANTUM_ADMIN_API_KEY
         generateValue: true
         sync: false
-        sync: false
-        sync: false
       - key: NOWPAYMENTS_API_KEY
         sync: false
       - key: NOWPAYMENTS_IPN_SECRET
@@ -44,6 +42,12 @@ services:
         value: https://quantum-ai-iqoption-preview.onrender.com/api/connections/ctrader/callback
       - key: QUANTUM_PUBLIC_URL
         value: https://quantum-ai-iqoption-preview.onrender.com
+      - key: QUANTUM_AI_PROVIDER
+        value: groq
+      - key: QUANTUM_AI_MODEL
+        value: llama-3.3-70b-versatile
+      - key: QUANTUM_AI_API_KEY
+        sync: false
       - key: GOOGLE_ADSENSE_CLIENT_ID
         sync: false
       - key: GOOGLE_ADSENSE_BOTTOM_SLOT_ID
