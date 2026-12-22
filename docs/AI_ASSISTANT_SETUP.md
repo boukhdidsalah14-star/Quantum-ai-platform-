@@ -37,7 +37,7 @@ is configured, and non-secret feature configuration status. It never returns the
 - The endpoint applies a per-customer in-process rate limit (12 requests/minute).
 - The browser keeps the current conversation history in memory only; it is not
   persisted to the server or synced across devices.
-- Optional speech input uses the browser's Web Speech API when supported.
+- Optional speech input and spoken AI replies use browser speech APIs when supported.
 - The assistant explains product features and verified server configuration. It
   cannot place trades, change settings, access private broker records, or guarantee
   market outcomes.
