@@ -12,6 +12,7 @@ from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 
 from app.auth import get_customer_for_session, init_auth_db
+from app.subscriptions import payment_configured
 
 router = APIRouter(prefix="/api/assistant", tags=["AI assistant"])
 SESSION_COOKIE = "quantum_session"
@@ -22,6 +23,25 @@ _RATE_WINDOW_SECONDS = 60
 SYSTEM_PROMPT = """You are the QUANTUM AI in-app product assistant.
 Help users understand the app, its screens, settings, account, subscriptions,
 market-data sources, signals, broker connections, notifications, and troubleshooting.
+Verified product facts: Home includes Forex and crypto watchlists and market charts.
+Signals are Forex CALL / PUT / WAIT research analysis for eligible signed-in members;
+the reference feed is spot-FX, not Pocket Option OTC, and orders are not sent to Pocket Option.
+The crypto panel uses public CoinGecko data for its supported watchlist and is read-only.
+IC Markets is supported through cTrader: demo account sync, demo manual orders with
+stop-loss/take-profit, demo risk controls, and demo auto strategy code exist; customer
+account connection and server engine configuration are required. Real-money cTrader
+execution is disabled in this release. The Platforms page lists IC Markets/cTrader and
+Pocket Option (signals-only); do not claim MEXC or other brokers are supported.
+The account page provides customer sign-in, membership and USDT TRC20 checkout.
+The listed monthly membership is USD 49 for 30 days; checkout requires the owner to
+configure durable PostgreSQL storage and NOWPayments credentials. Registration is
+closed unless the owner enables it. The Invite page grants 30 extra membership days
+after 8 registered referrals and 2 paid referrals in the current reward cycle.
+Telegram is informational and has /start, /help, /status, /forex, /markets, /price,
+/ signal and /backtest commands; it does not place orders. The Android floating signal
+overlay shows signal information only and needs Android overlay permission.
+Advertisements may be displayed by configured ad networks; never claim revenue or
+ad delivery without a verified provider report.
 Use only the verified product facts and capability status supplied below. If a detail
 is not supplied, say you cannot verify it and direct the user to the app's Support
 contact. Never claim an integration is connected or a trade/order was placed unless
@@ -57,9 +77,14 @@ def _feature_status() -> dict:
         "CTRADER_CLIENT_ID", "CTRADER_CLIENT_SECRET", "CTRADER_REDIRECT_URI"
     ))
     return {
+        "home_dashboard": {
+            "available": True,
+            "details": "Forex and crypto market watchlists and charts are available in the dashboard when their public or connected feeds respond."
+        },
         "signals": {
             "available": True,
-            "details": "Forex research signals are available to eligible signed-in members when reference candles are available. Outcomes are customer-confirmed, not broker-verified."
+            "access": "eligible signed-in members",
+            "details": "Forex CALL / PUT / WAIT research analysis uses public spot-FX reference candles, not Pocket Option OTC prices. Pocket Option orders are not sent. Outcomes are customer-confirmed, not broker-verified."
         },
         "forex_market_data": {
             "available": True,
@@ -69,9 +94,13 @@ def _feature_status() -> dict:
             "available": True,
             "details": "Public CoinGecko market data and crypto research charts are read-only. No crypto exchange orders are placed."
         },
+        "platforms": {
+            "supported": ["IC Markets through cTrader", "Pocket Option (signals-only)"],
+            "details": "Only these two platform integrations are listed as supported in this release."
+        },
         "ctrader": {
             "configured": ctrader_configured,
-            "details": "cTrader OAuth configuration is present." if ctrader_configured else "cTrader OAuth credentials still need to be configured by the owner."
+            "details": "IC Markets cTrader OAuth configuration is present." if ctrader_configured else "IC Markets cTrader OAuth credentials still need to be configured by the owner."
         },
         "ctrader_live_execution": {
             "enabled": False,
@@ -82,10 +111,32 @@ def _feature_status() -> dict:
             "details": "The server-side cTrader strategy engine is enabled." if os.getenv("QUANTUM_CTRADER_AUTO_ENGINE_ENABLED", "").strip().lower() == "true" else "The cTrader automation engine is currently disabled by server configuration."
         },
         "telegram": {
-            "configured": bool((os.getenv("TELEGRAM_BOT_TOKEN") or os.getenv("TELEGRAM_TOKEN") or "").strip())
+            "configured": bool((os.getenv("TELEGRAM_BOT_TOKEN") or os.getenv("TELEGRAM_TOKEN") or "").strip()),
+            "details": "Informational commands only; Telegram does not place orders."
+        },
+        "account_and_membership": {
+            "signup_enabled": os.getenv("ALLOW_CUSTOMER_SIGNUP", "").strip().lower() == "true",
+            "monthly_price_usd": 49,
+            "duration_days": 30,
+            "payment_configured": payment_configured(),
+        },
+        "referrals": {
+            "available": True,
+            "registered_required": 8,
+            "paid_required": 2,
+            "reward_days": 30,
+            "details": "A reward adds 30 membership days after 8 registered referrals and 2 paid referrals in the current reward cycle."
+        },
+        "android_floating_signal": {
+            "available_in_android_app": True,
+            "details": "Signal information overlay only; requires Android overlay permission and does not place broker orders."
+        },
+        "advertising": {
+            "adsense_configured": bool(os.getenv("GOOGLE_ADSENSE_CLIENT_ID", "").strip() and os.getenv("GOOGLE_ADSENSE_BOTTOM_SLOT_ID", "").strip()),
+            "details": "Ad placement is present in the dashboard; actual ad delivery depends on provider approval and fill."
         },
         "payments": {
-            "configured": bool(os.getenv("NOWPAYMENTS_API_KEY", "").strip() and os.getenv("NOWPAYMENTS_IPN_SECRET", "").strip())
+            "configured": payment_configured()
         },
         "support": "supportveloxlabs@gmail.com",
     }
