@@ -238,15 +238,17 @@ def test_dashboard_starts_when_telegram_initialization_fails(monkeypatch):
     assert fake_bot.shutdown_called is True
 
 def test_auth_config_reports_registration_closed_by_default(monkeypatch):
+    monkeypatch.setattr("app.main.OWNER_EMAIL", "buyer@example.com")
     monkeypatch.delenv("ALLOW_CUSTOMER_SIGNUP", raising=False)
     response = client.get("/api/auth/config")
     assert response.status_code == 200
     assert response.json()["registration_enabled"] is False
-    assert response.json()["admin_email"] == "smartgoomaps@gmail.com"
+    assert response.json()["admin_email"] == "buyer@example.com"
     assert response.json()["admin_login_enabled"] is False
 
 
 def test_auth_config_reports_registration_enabled(monkeypatch):
+    monkeypatch.setattr("app.main.OWNER_EMAIL", "buyer@example.com")
     monkeypatch.setenv("ENVIRONMENT", "development")
     monkeypatch.setenv("ALLOW_CUSTOMER_SIGNUP", "true")
     response = client.get("/api/auth/config")
