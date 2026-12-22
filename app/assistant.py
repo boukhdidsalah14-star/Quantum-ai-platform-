@@ -38,7 +38,7 @@ configure durable PostgreSQL storage and NOWPayments credentials. Registration i
 closed unless the owner enables it. The Invite page grants 30 extra membership days
 after 8 registered referrals and 2 paid referrals in the current reward cycle.
 Telegram is informational and has /start, /help, /status, /forex, /markets, /price,
-/ signal and /backtest commands; it does not place orders. The Android floating signal
+/signal and /backtest commands; it does not place orders. The Android floating signal
 overlay shows signal information only and needs Android overlay permission.
 Advertisements may be displayed by configured ad networks; never claim revenue or
 ad delivery without a verified provider report.
