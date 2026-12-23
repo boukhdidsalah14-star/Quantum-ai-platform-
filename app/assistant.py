@@ -13,6 +13,7 @@ from pydantic import BaseModel, Field
 
 from app.auth import get_customer_for_session, init_auth_db
 from app.subscriptions import payment_configured
+from app.assistant_history import init_db as init_assistant_history_db, get_history as get_assistant_history, append_exchange as append_assistant_exchange, clear_history as clear_assistant_history
 
 router = APIRouter(prefix="/api/assistant", tags=["AI assistant"])
 SESSION_COOKIE = "quantum_session"
@@ -234,7 +235,9 @@ async def assistant_chat(payload: AssistantChatRequest, request: Request):
     provider, key, model = _provider_config()
     if not key or provider not in {"groq", "openai", "gemini"} or not model:
         raise HTTPException(status_code=503, detail="The AI assistant is not configured yet. The owner must add an AI provider API key in the server environment.")
-    messages = _messages(payload, _feature_status())
+    init_assistant_history_db()
+    saved_history = get_assistant_history(str(customer["id"]), limit=12)
+    messages = _messages(AssistantChatRequest(message=payload.message, history=saved_history), _feature_status())
     try:
         if provider == "gemini":
             answer = await _ask_gemini(key, model, messages)
@@ -246,4 +249,29 @@ async def assistant_chat(payload: AssistantChatRequest, request: Request):
         raise HTTPException(status_code=502, detail=f"The AI provider returned an error (HTTP {logger_status}). Please try again shortly.")
     except (httpx.HTTPError, KeyError, IndexError, TypeError, ValueError):
         raise HTTPException(status_code=502, detail="The AI assistant could not get a valid response. Please try again shortly.")
-    return {"answer": answer, "provider": provider, "model": model}
+    append_assistant_exchange(str(customer["id"]), payload.message.strip(), answer)
+    return {"answer": answer, "provider": provider, "model": model, "history": get_assistant_history(str(customer["id"]), limit=40)}
+
+
+
+@router.get("/history")
+async def assistant_history(request: Request):
+    _check_origin(request)
+    init_auth_db()
+    customer = get_customer_for_session(request.cookies.get(SESSION_COOKIE))
+    if not customer:
+        raise HTTPException(status_code=401, detail="Sign in to view your Quantum Core history.")
+    init_assistant_history_db()
+    return {"messages": get_assistant_history(str(customer["id"]), limit=40)}
+
+
+@router.delete("/history")
+async def delete_assistant_history(request: Request):
+    _check_origin(request)
+    init_auth_db()
+    customer = get_customer_for_session(request.cookies.get(SESSION_COOKIE))
+    if not customer:
+        raise HTTPException(status_code=401, detail="Sign in to manage your Quantum Core history.")
+    init_assistant_history_db()
+    clear_assistant_history(str(customer["id"]))
+    return {"cleared": True}
