@@ -26,7 +26,7 @@ const submit=async message=>{
   if(!r.ok)throw new Error(data.detail||"Assistant request failed.");
   pending.querySelector("p").textContent=data.answer;
   if(voiceOutput&&"speechSynthesis" in window&&"SpeechSynthesisUtterance" in window){window.speechSynthesis.cancel();const utterance=new SpeechSynthesisUtterance(data.answer);utterance.lang=navigator.language||"en-US";window.speechSynthesis.speak(utterance);}
-  history.push({role:"user",content:clean},{role:"assistant",content:data.answer});history=history.slice(-12);
+  history=(Array.isArray(data.history)?data.history:[]).map(item=>({role:item.role,content:item.content})).slice(-12);
  }catch(error){pending.querySelector("p").textContent=error.message||"The assistant is temporarily unavailable.";pending.classList.add("assistant-error");}
  finally{busy=false;send.disabled=false;send.textContent="SEND ↗";box.scrollTop=box.scrollHeight;setStatus();}
 };
@@ -47,5 +47,15 @@ if(voice){
   voice.addEventListener("click",()=>{try{recognition.start();}catch(_){recognition.stop();}});
  }
 }
-setStatus();
+const loadHistory=async()=>{
+ try{
+  const r=await fetch("/api/assistant/history",{credentials:"same-origin",cache:"no-store"});
+  if(!r.ok)return;
+  const data=await r.json();
+  const messages=Array.isArray(data.messages)?data.messages:[];
+  history=messages.slice(-12).map(item=>({role:item.role,content:item.content}));
+  messages.forEach(item=>addMessage(item.role,item.content));
+ }catch(_){/* Chat remains usable when history is temporarily unavailable. */}
+};
+setStatus();loadHistory();
 })();
